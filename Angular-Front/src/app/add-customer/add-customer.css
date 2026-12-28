@@ -1,0 +1,8 @@
+.form-card {
+  max-width: 560px;
+}
+
+.form-card-header {
+  background: rgba(248, 250, 252, 0.72);
+  border-bottom: 1px solid var(--ecom-border);
+}
