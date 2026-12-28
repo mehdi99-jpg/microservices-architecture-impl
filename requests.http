@@ -29,3 +29,32 @@ Accept: application/json
 ### Billing Service Actuator Health (Resilience4J)
 GET http://localhost:8083/actuator/health
 Accept: application/json
+
+
+### AI Agent (ecom-bot) - List all customers via MCP
+GET http://localhost:8084/chat?query=Give%20me%20all%20customers&sessionId=demo1
+Accept: text/plain
+
+### AI Agent (ecom-bot) - List all products via MCP
+GET http://localhost:8084/chat?query=List%20all%20products%20in%20inventory&sessionId=demo1
+Accept: text/plain
+
+### AI Agent (ecom-bot) - Get bill #1 enriched via MCP + OpenFeign
+GET http://localhost:8084/chat?query=Show%20me%20the%20details%20of%20bill%201&sessionId=demo1
+Accept: text/plain
+
+### AI Agent (ecom-bot) - Conversation Memory Recall (same sessionId)
+GET http://localhost:8084/chat?query=Which%20customer%20was%20on%20that%20bill%3F&sessionId=demo1
+Accept: text/plain
+
+### AI Agent (ecom-bot) - Off-topic Guardrail Test
+GET http://localhost:8084/chat?query=Suggest%20something%20to%20eat&sessionId=guardrail
+Accept: text/plain
+
+### AI Agent via API Gateway (Dynamic Routing + Netty 120s timeout)
+GET http://localhost:8888/ECOM-BOT/chat?query=Give%20me%20all%20customers&sessionId=gw1
+Accept: text/plain
+
+### AI Agent Streaming via API Gateway (Flux<String>)
+GET http://localhost:8888/ECOM-BOT/chatStream?query=Summarize%20the%20available%20products&sessionId=gw1
+Accept: text/plain

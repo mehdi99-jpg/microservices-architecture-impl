@@ -31,7 +31,7 @@ public class EcomAIAgent {
                         Assistant: I am an E-Commerce AI assistant and I can only assist with customer, product inventory, and billing operations.
                         """)
                 .defaultAdvisors(SessionAdvisors.builder(sessionService).build())
-                .defaultToolCallbacks(tools)
+                .defaultTools(tools)
                 .build();
     }
 
