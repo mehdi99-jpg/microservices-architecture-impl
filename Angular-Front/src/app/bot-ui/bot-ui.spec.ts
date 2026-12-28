@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideMarkdown } from 'ngx-markdown';
@@ -21,7 +21,7 @@ describe('BotUi', () => {
     httpMock.verify();
   });
 
-  it('should send query with sessionId to ECOM-BOT /chat and render Markdown response', async () => {
+  it('should stream progressive DownloadProgress chunks and final body from ECOM-BOT /chatStream', async () => {
     const fixture = TestBed.createComponent(BotUi);
     const component = fixture.componentInstance;
 
@@ -31,18 +31,27 @@ describe('BotUi', () => {
     const expectedSession = component.sessionId();
     const req = httpMock.expectOne(
       (request) =>
-        request.url === `${GATEWAY_BASE_URL}/ECOM-BOT/chat` &&
+        request.url === `${GATEWAY_BASE_URL}/ECOM-BOT/chatStream` &&
         request.params.get('query') === 'Show all registered customers' &&
         request.params.get('sessionId') === expectedSession,
     );
     expect(req.request.responseType).toBe('text');
-    req.flush('**Customers:** Mehdi, Hamza');
+    expect(req.request.reportProgress).toBe(true);
 
+    req.event({
+      type: HttpEventType.DownloadProgress,
+      loaded: 14,
+      partialText: '**Customers:** ',
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Customers:');
+
+    req.flush('**Customers:** Mehdi, Hamza');
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Mehdi, Hamza');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Mehdi, Hamza');
   });
 
   it('should rotate sessionId and clear state on resetSession', () => {

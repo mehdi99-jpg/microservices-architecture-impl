@@ -18,7 +18,7 @@
       <div class="d-flex align-items-center gap-2">
         <span class="status-pill d-inline-flex align-items-center gap-2">
           <span class="status-dot" aria-hidden="true"></span>
-          <span>MCP Ready</span>
+          <span>Streaming · MCP Ready</span>
         </span>
         <button
           type="button"
@@ -37,7 +37,7 @@
     <div class="bot-input-section px-4 py-4">
       <form
         class="prompt-bar d-flex align-items-center gap-2"
-        (submit)="$event.preventDefault(); askAgent()"
+        (submit)="$event.preventDefault(); askAgentStream()"
       >
         <i class="bi bi-chat-dots text-muted ms-2" aria-hidden="true"></i>
         <input
