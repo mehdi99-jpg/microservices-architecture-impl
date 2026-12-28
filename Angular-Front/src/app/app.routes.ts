@@ -30,4 +30,5 @@ export const routes: Routes = [
     path: 'bot',
     loadComponent: () => import('./bot-ui/bot-ui').then((m) => m.BotUi),
   },
+  { path: '**', redirectTo: 'products' },
 ];

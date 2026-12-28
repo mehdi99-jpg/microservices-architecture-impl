@@ -398,3 +398,43 @@ body {
   background: transparent;
   padding: 0;
 }
+
+/* Accessibility & Responsive Refinements */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--ecom-primary);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(241, 245, 249, 0.7);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.55);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.75);
+}
+
+@media (max-width: 575.98px) {
+  .ecom-page-title {
+    font-size: 1.38rem;
+  }
+
+  .products-search-wrap,
+  .customers-search-wrap,
+  .bills-search-wrap {
+    width: 100%;
+    min-width: 100%;
+  }
+}

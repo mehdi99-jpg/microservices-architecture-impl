@@ -73,6 +73,10 @@
       </div>
     </div>
   </div>
+
+  @if (loadService.isLoading()) {
+    <div class="ecom-top-loader" role="progressbar" aria-label="Loading data"></div>
+  }
 </nav>
 
 <div class="ecom-shell">
