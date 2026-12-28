@@ -47,7 +47,7 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
     @PostConstruct
     public void registerTelegramBot() {
         if (telegramBotToken == null || telegramBotToken.isBlank()) {
-            log.warn("Telegram bot token is not set (TELEGRAM_BOT_TOKEN). Skipping Telegram bot startup.");
+            log.warn("Telegram bot token is not set (ECOM_TELEGRAM_BOT_TOKEN). Skipping Telegram bot startup.");
             return;
         }
         try {
