@@ -1,0 +1,187 @@
+<section class="ecom-page">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="ecom-page-title mb-1">Inventory Catalog</h1>
+      <p class="ecom-page-subtitle mb-0">
+        Live product catalog and stock levels served by <code>inventory-service</code> via API Gateway.
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <button
+        type="button"
+        class="btn btn-ecom-ghost d-inline-flex align-items-center gap-2"
+        (click)="refresh()"
+        [disabled]="loadService.isLoading()"
+      >
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        <span>Refresh</span>
+      </button>
+      <a
+        routerLink="/add-product"
+        class="btn btn-ecom-primary d-inline-flex align-items-center gap-2"
+      >
+        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+        <span>Add Product</span>
+      </a>
+    </div>
+  </div>
+
+  @if (loadService.isLoading()) {
+    <div class="ecom-glass-card ecom-state-box" role="status" aria-live="polite">
+      <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
+      <p class="fw-semibold text-dark mb-1">Loading inventory products…</p>
+      <p class="small text-muted mb-0">Fetching live stock data from Gateway :8888</p>
+    </div>
+  }
+
+  @if (products$ | async; as state) {
+    @switch (state.status) {
+      @case (RequestStatus.SUCCESS) {
+        @if (state.products; as products) {
+          <!-- KPI Row -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <div class="ecom-kpi-card d-flex align-items-center gap-3">
+                <span class="ecom-kpi-icon ecom-kpi-icon--indigo">
+                  <i class="bi bi-box-seam" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <div class="ecom-kpi-label">Total Products</div>
+                  <div class="ecom-kpi-value">{{ products.length }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="ecom-kpi-card d-flex align-items-center gap-3">
+                <span class="ecom-kpi-icon ecom-kpi-icon--teal">
+                  <i class="bi bi-layers" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <div class="ecom-kpi-label">Units in Stock</div>
+                  <div class="ecom-kpi-value">{{ totalUnits(products) | number }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="ecom-kpi-card d-flex align-items-center gap-3">
+                <span class="ecom-kpi-icon ecom-kpi-icon--amber">
+                  <i class="bi bi-currency-euro" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <div class="ecom-kpi-label">Inventory Value</div>
+                  <div class="ecom-kpi-value">
+                    {{ totalCatalogValue(products) | currency: 'EUR' : 'symbol' : '1.0-0' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table Card -->
+          <div class="ecom-glass-card">
+            <div class="products-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3">
+              <div class="d-flex align-items-center gap-2">
+                <span class="fw-bold text-dark">All Products</span>
+                <span class="ecom-id-pill">{{ filterProducts(products).length }} items</span>
+              </div>
+
+              <div class="products-search-wrap">
+                <i class="bi bi-search products-search-icon" aria-hidden="true"></i>
+                <input
+                  type="search"
+                  class="form-control ecom-input products-search-input"
+                  placeholder="Filter by name or ID…"
+                  aria-label="Filter products by name or ID"
+                  [value]="searchTerm()"
+                  (input)="onSearch($event)"
+                />
+              </div>
+            </div>
+
+            @let filtered = filterProducts(products);
+            @if (filtered.length > 0) {
+              <div class="table-responsive">
+                <table class="table ecom-table align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">ID</th>
+                      <th scope="col">Product</th>
+                      <th scope="col" class="text-end">Unit Price</th>
+                      <th scope="col" class="text-center">Quantity</th>
+                      <th scope="col" class="text-end">Stock Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (product of filtered; track product.id ?? product.name) {
+                      <tr>
+                        <td>
+                          <span class="ecom-id-pill">#{{ product.id }}</span>
+                        </td>
+                        <td>
+                          <div class="d-flex align-items-center gap-2">
+                            <span class="ecom-avatar">
+                              <i class="bi bi-box" aria-hidden="true"></i>
+                            </span>
+                            <span class="fw-semibold text-dark">{{ product.name }}</span>
+                          </div>
+                        </td>
+                        <td class="text-end fw-semibold text-dark tabular-nums">
+                          {{ product.price | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                        </td>
+                        <td class="text-center fw-semibold tabular-nums">
+                          {{ product.quantity | number }}
+                        </td>
+                        <td class="text-end">
+                          <span
+                            class="ecom-badge-stock"
+                            [class.ecom-badge-stock--ok]="product.quantity >= 10"
+                            [class.ecom-badge-stock--low]="product.quantity < 10"
+                          >
+                            <i
+                              class="bi"
+                              [class.bi-check-circle-fill]="product.quantity >= 10"
+                              [class.bi-exclamation-triangle-fill]="product.quantity < 10"
+                              aria-hidden="true"
+                            ></i>
+                            <span>{{ product.quantity >= 10 ? 'In Stock' : 'Low Stock' }}</span>
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="ecom-state-box">
+                <i class="bi bi-inbox fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
+                <p class="fw-semibold text-dark mb-1">No matching products found</p>
+                <p class="small text-muted mb-0">Try clearing your search filter or add a new product.</p>
+              </div>
+            }
+          </div>
+        }
+      }
+
+      @case (RequestStatus.ERROR) {
+        <div class="ecom-glass-card p-4" role="alert">
+          <div class="ecom-error-alert d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-start gap-3">
+              <i class="bi bi-exclamation-octagon-fill fs-4" aria-hidden="true"></i>
+              <div>
+                <h2 class="h6 fw-bold mb-1">Could not reach Inventory Service</h2>
+                <p class="small mb-0">{{ state.errorMessage }}</p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ecom-ghost" (click)="refresh()">
+              <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Retry
+            </button>
+          </div>
+        </div>
+      }
+    }
+  }
+</section>
