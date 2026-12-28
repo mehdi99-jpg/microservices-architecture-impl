@@ -1,0 +1,131 @@
+<section class="ecom-page">
+  <div class="ecom-glass-card form-card mx-auto">
+    <div class="form-card-header d-flex justify-content-between align-items-center gap-3 px-4 py-3">
+      <div class="d-flex align-items-center gap-3">
+        <span class="ecom-kpi-icon ecom-kpi-icon--amber">
+          <i class="bi bi-receipt-cutoff" aria-hidden="true"></i>
+        </span>
+        <div>
+          <h1 class="h5 mb-0 fw-bold text-dark">Create Invoice</h1>
+          <p class="mb-0 text-muted small">Issue a new bill via <code>billing-service</code></p>
+        </div>
+      </div>
+
+      <a routerLink="/bills" class="btn btn-ecom-ghost d-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Back</span>
+      </a>
+    </div>
+
+    <div class="p-4">
+      @if (errorMessage()) {
+        <div class="ecom-error-alert d-flex align-items-center gap-2 mb-4" role="alert">
+          <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+          <span class="small">{{ errorMessage() }}</span>
+        </div>
+      }
+
+      <form (submit)="onSubmit($event)" novalidate>
+        <div class="mb-3">
+          <label for="billCustomer" class="form-label ecom-form-label">Customer</label>
+          <select
+            id="billCustomer"
+            class="form-select ecom-select"
+            [formField]="billForm.customerId"
+          >
+            <option value="">Select a customer…</option>
+            @for (customer of customers(); track customer.id) {
+              <option [value]="customer.id">
+                #{{ customer.id }} — {{ customer.name }} ({{ customer.email }})
+              </option>
+            }
+          </select>
+          @if (billForm.customerId().touched() && billForm.customerId().invalid()) {
+            <ul class="list-unstyled ecom-field-error mb-0">
+              @for (error of billForm.customerId().errors(); track error) {
+                <li>
+                  <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label for="billProduct" class="form-label ecom-form-label">Product</label>
+          <select
+            id="billProduct"
+            class="form-select ecom-select"
+            [formField]="billForm.productId"
+          >
+            <option value="">Select a product…</option>
+            @for (product of products(); track product.id) {
+              <option [value]="product.id">
+                #{{ product.id }} — {{ product.name }} ({{
+                  product.price | currency: 'EUR' : 'symbol' : '1.2-2'
+                }} · {{ product.quantity }} in stock)
+              </option>
+            }
+          </select>
+          @if (billForm.productId().touched() && billForm.productId().invalid()) {
+            <ul class="list-unstyled ecom-field-error mb-0">
+              @for (error of billForm.productId().errors(); track error) {
+                <li>
+                  <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="mb-4">
+          <label for="billQuantity" class="form-label ecom-form-label">Quantity</label>
+          <input
+            id="billQuantity"
+            type="number"
+            step="1"
+            class="form-control ecom-input"
+            [formField]="billForm.quantity"
+            placeholder="e.g. 2"
+          />
+          @if (billForm.quantity().touched() && billForm.quantity().invalid()) {
+            <ul class="list-unstyled ecom-field-error mb-0">
+              @for (error of billForm.quantity().errors(); track error) {
+                <li>
+                  <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <!-- Live Subtotal Preview -->
+        <div class="bill-preview d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <div class="ecom-kpi-label">Estimated Total</div>
+            <div class="small text-muted">
+              @if (selectedProduct(); as prod) {
+                {{ bill().quantity }} × {{ prod.name }}
+                ({{ prod.price | currency: 'EUR' : 'symbol' : '1.2-2' }})
+              } @else {
+                Select a product and quantity to preview total
+              }
+            </div>
+          </div>
+          <div class="bill-preview-total">
+            {{ estimatedTotal() | currency: 'EUR' : 'symbol' : '1.2-2' }}
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn-ecom-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+          [disabled]="billForm().invalid() || loadService.isLoading()"
+        >
+          <i class="bi bi-check2-circle" aria-hidden="true"></i>
+          <span>{{ loadService.isLoading() ? 'Creating Invoice…' : 'Create Invoice' }}</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</section>

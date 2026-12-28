@@ -1,0 +1,22 @@
+.form-card {
+  max-width: 600px;
+}
+
+.form-card-header {
+  background: rgba(248, 250, 252, 0.72);
+  border-bottom: 1px solid var(--ecom-border);
+}
+
+.bill-preview {
+  background: rgba(238, 242, 255, 0.55);
+  border: 1px solid rgba(199, 210, 254, 0.8);
+  border-radius: 12px;
+  padding: 0.9rem 1.15rem;
+}
+
+.bill-preview-total {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--ecom-primary);
+  font-variant-numeric: tabular-nums;
+}
