@@ -1,0 +1,117 @@
+.ecom-navbar {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+  box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.06);
+  padding: 0.72rem 0;
+}
+
+.brand-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #3730a3 0%, #0d9488 100%);
+  color: #ffffff;
+  font-size: 1.05rem;
+  box-shadow: 0 6px 14px -4px rgba(55, 48, 163, 0.4);
+}
+
+.brand-text {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--ecom-ink);
+  letter-spacing: -0.025em;
+}
+
+.brand-accent {
+  color: var(--ecom-accent);
+}
+
+.brand-sub {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ecom-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.nav-pill-group {
+  background: rgba(241, 245, 249, 0.85);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  padding: 0.25rem;
+  border-radius: 12px;
+}
+
+.ecom-link {
+  color: var(--ecom-ink-secondary);
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 0.44rem 0.95rem !important;
+  border-radius: 9px;
+  transition: all 0.16s ease;
+}
+
+.ecom-link:hover {
+  color: var(--ecom-primary);
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.ecom-link.active {
+  color: var(--ecom-primary);
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.ecom-ai-btn {
+  background: linear-gradient(135deg, #3730a3 0%, #0d9488 100%);
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  font-size: 0.86rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px -4px rgba(55, 48, 163, 0.35);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.ecom-ai-btn:hover,
+.ecom-ai-btn.active {
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -4px rgba(13, 148, 136, 0.42);
+  filter: brightness(1.05);
+}
+
+.ai-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6ee7b7;
+  box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.3);
+}
+
+.ecom-shell {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+}
+
+.ecom-main {
+  flex: 1 0 auto;
+  padding-top: 2rem;
+  padding-bottom: 2.5rem;
+}
+
+.ecom-footer {
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(226, 232, 240, 0.8);
+  padding: 0.95rem 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ecom-muted);
+}

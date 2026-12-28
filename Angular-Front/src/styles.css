@@ -1,2 +1,322 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
 @import "bootstrap-icons/font/bootstrap-icons.min.css";
+
+:root {
+  --ecom-ink: #0f172a;
+  --ecom-ink-secondary: #334155;
+  --ecom-muted: #64748b;
+  --ecom-primary: #3730a3;
+  --ecom-primary-hover: #312e81;
+  --ecom-accent: #0d9488;
+  --ecom-accent-soft: #f0fdfa;
+  --ecom-indigo-soft: #eef2ff;
+  --ecom-amber-soft: #fffbeb;
+  --ecom-rose-soft: #fff1f2;
+  --ecom-border: rgba(226, 232, 240, 0.9);
+  --ecom-glass-bg: rgba(255, 255, 255, 0.86);
+  --ecom-glass-strong: rgba(255, 255, 255, 0.94);
+  --ecom-shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --ecom-shadow-md: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --ecom-radius: 16px;
+}
+
+html,
+body {
+  min-height: 100%;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--ecom-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: #f4f7fb;
+  background-image:
+    linear-gradient(
+      145deg,
+      rgba(248, 250, 252, 0.34) 0%,
+      rgba(255, 255, 255, 0.22) 50%,
+      rgba(238, 245, 252, 0.36) 100%
+    ),
+    url("/images/ecom-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+@keyframes ecomFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ecom-page {
+  animation: ecomFadeUp 0.26s ease-out;
+}
+
+/* Frosted Glass Surface */
+.ecom-glass-card {
+  background: var(--ecom-glass-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: var(--ecom-shadow-md);
+  border-radius: var(--ecom-radius);
+  overflow: hidden;
+}
+
+.ecom-page-title {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--ecom-ink);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.ecom-page-subtitle {
+  font-size: 0.92rem;
+  color: var(--ecom-muted);
+}
+
+/* Primary & Secondary Actions */
+.btn-ecom-primary {
+  background: linear-gradient(135deg, #3730a3 0%, #0d9488 100%);
+  color: #ffffff;
+  border: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.58rem 1.18rem;
+  border-radius: 10px;
+  box-shadow: 0 6px 16px -4px rgba(55, 48, 163, 0.32);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.btn-ecom-primary:hover:not(:disabled) {
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -4px rgba(55, 48, 163, 0.4);
+  filter: brightness(1.04);
+}
+
+.btn-ecom-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-ecom-primary:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.btn-ecom-ghost {
+  background: rgba(255, 255, 255, 0.84);
+  color: var(--ecom-ink-secondary);
+  border: 1px solid var(--ecom-border);
+  font-weight: 600;
+  font-size: 0.86rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 10px;
+  transition: all 0.15s ease;
+}
+
+.btn-ecom-ghost:hover {
+  background: #ffffff;
+  color: var(--ecom-primary);
+  border-color: #cbd5e1;
+}
+
+/* KPI Stat Cards */
+.ecom-kpi-card {
+  background: var(--ecom-glass-strong);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
+  box-shadow: var(--ecom-shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ecom-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ecom-shadow-md);
+}
+
+.ecom-kpi-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.ecom-kpi-icon--indigo {
+  background: var(--ecom-indigo-soft);
+  color: var(--ecom-primary);
+}
+
+.ecom-kpi-icon--teal {
+  background: var(--ecom-accent-soft);
+  color: var(--ecom-accent);
+}
+
+.ecom-kpi-icon--amber {
+  background: var(--ecom-amber-soft);
+  color: #b45309;
+}
+
+.ecom-kpi-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ecom-muted);
+}
+
+.ecom-kpi-value {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--ecom-ink);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+/* Modern Data Tables */
+.ecom-table {
+  margin-bottom: 0;
+}
+
+.ecom-table thead th {
+  background: rgba(248, 250, 252, 0.85);
+  color: var(--ecom-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 0.9rem 1.25rem;
+  border-bottom: 1px solid var(--ecom-border);
+  white-space: nowrap;
+}
+
+.ecom-table tbody td {
+  padding: 0.95rem 1.25rem;
+  vertical-align: middle;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.65);
+  color: var(--ecom-ink-secondary);
+  font-size: 0.92rem;
+}
+
+.ecom-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ecom-table tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+.ecom-table tbody tr:hover {
+  background-color: rgba(238, 242, 255, 0.45);
+}
+
+/* Badges & Avatars */
+.ecom-id-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--ecom-indigo-soft);
+  color: var(--ecom-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ecom-badge-stock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.ecom-badge-stock--ok {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.ecom-badge-stock--low {
+  background: var(--ecom-amber-soft);
+  color: #b45309;
+}
+
+.ecom-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.86rem;
+  background: linear-gradient(135deg, #e0e7ff 0%, #ccfbf1 100%);
+  color: var(--ecom-primary);
+  flex-shrink: 0;
+}
+
+/* Forms */
+.ecom-form-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ecom-ink-secondary);
+  margin-bottom: 0.4rem;
+}
+
+.ecom-input,
+.ecom-select {
+  border-radius: 11px;
+  border: 1px solid #cbd5e1;
+  background-color: rgba(255, 255, 255, 0.94);
+  padding: 0.68rem 0.9rem;
+  font-size: 0.93rem;
+  color: var(--ecom-ink);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ecom-input:focus,
+.ecom-select:focus {
+  border-color: var(--ecom-primary);
+  box-shadow: 0 0 0 4px rgba(55, 48, 163, 0.12);
+  background-color: #ffffff;
+}
+
+.ecom-field-error {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #be123c;
+  margin-top: 0.35rem;
+}
+
+/* Loading & Error States */
+.ecom-state-box {
+  padding: 3.25rem 1.5rem;
+  text-align: center;
+}
+
+.ecom-error-alert {
+  background: var(--ecom-rose-soft);
+  border: 1px solid #fecdd3;
+  color: #9f1239;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+}
