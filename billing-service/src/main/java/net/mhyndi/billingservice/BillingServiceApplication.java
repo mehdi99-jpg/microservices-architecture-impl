@@ -39,7 +39,7 @@ public class BillingServiceApplication {
 
 				productIds.forEach(productId -> {
 					ProductItem productItem = new ProductItem();
-					productItem.setPrice(1000 + Math.random() * 600);
+					productItem.setPrice(Math.round((1000 + Math.random() * 600) * 100.0) / 100.0);
 					productItem.setQuantity(1 + random.nextInt(20));
 					productItem.setProductId(productId);
 					productItem.setBill(bill);
