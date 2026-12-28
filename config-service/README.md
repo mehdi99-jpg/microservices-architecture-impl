@@ -21,6 +21,12 @@ It pulls `.properties` files directly from a dedicated external GitHub repositor
   3. `application.properties` (shared global properties inherited by every service)
 - Registers itself with Eureka (`discovery-service`) and supports runtime reloads via client `POST /actuator/refresh`.
 
+> **Remark — Automating Refresh Without Manual `/actuator/refresh`:**  
+> Rather than invoking `POST /actuator/refresh` individually on each microservice, configuration updates can be propagated automatically using:
+> 1. **Spring Cloud Bus (`RabbitMQ` / `Kafka`):** One `POST /actuator/busrefresh` broadcasts the refresh to all connected services at once.
+> 2. **GitHub Webhook + Spring Cloud Config Monitor + Spring Cloud Bus:** A `git push` triggers a webhook to `POST /monitor` on `config-service`, Config Monitor identifies the modified files, and Spring Cloud Bus automatically refreshes only the affected microservices in real time.
+> 3. **Scheduled `ContextRefresher` Polling:** Periodic background refresh via `@Scheduled` + `ContextRefresher` when no message broker is deployed.
+
 ---
 
 ## Configuration Summary

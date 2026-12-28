@@ -98,6 +98,13 @@ sequenceDiagram
 - All H2, JPA/SQL, Eureka, Actuator, Resilience4J, and profile-specific (`default`, `dev`, `prod`) settings live in the separate Git repository **[ecom-ms-config-repo](https://github.com/mehdi99-jpg/ecom-ms-config-repo)**.
 - Updating a property in `ecom-ms-config-repo` and sending `POST /actuator/refresh` updates `@RefreshScope` beans and `@ConfigurationProperties` records live with zero downtime.
 
+> **Production Remark — Automating Config Propagation (Beyond Manual `/actuator/refresh`):**  
+> Calling `POST /actuator/refresh` manually per instance works well for local development, but does not scale across many microservices. In production, configuration updates can be pushed automatically using:
+> - **Spring Cloud Bus (`RabbitMQ` / `Kafka`):** Replaces per-service `/actuator/refresh` calls with a single `POST /actuator/busrefresh` that broadcasts the refresh event to all subscribed microservices at once.
+> - **GitHub Webhook + Spring Cloud Config Monitor + Spring Cloud Bus *(Full Zero-Touch Automation)*:** On every `git push` to `ecom-ms-config-repo`, a GitHub Webhook notifies `config-service` (`POST /monitor`), Config Monitor detects which `.properties` files changed, and Spring Cloud Bus automatically refreshes only the affected microservices in real time.
+> - **Scheduled `ContextRefresher` Polling:** Lightweight alternative without a message broker where services periodically call `contextRefresher.refresh()` on a `@Scheduled` interval.
+> - **Cloud-Native Alternative (Kubernetes):** Mounting Kubernetes `ConfigMap`s with Spring Cloud Kubernetes Config Watcher or Stakater Reloader.
+
 ### 2. Service Registration & Dynamic Routing
 - `discovery-service` (Eureka Server) maintains a live registry of all running instances.
 - `gateway-service` evolved through four routing strategies (static URL YAML → load-balanced `lb://` YAML → Java `RouteLocator` bean → **dynamic `DiscoveryClientRouteDefinitionLocator`**), allowing automatic routing by service name (`/<SERVICE-NAME>/**`).
