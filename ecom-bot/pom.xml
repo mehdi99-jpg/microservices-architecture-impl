@@ -61,6 +61,17 @@
 			<groupId>org.springframework.ai</groupId>
 			<artifactId>spring-ai-starter-mcp-client</artifactId>
 		</dependency>
+		<!-- Telegram Bot -->
+		<dependency>
+			<groupId>org.telegram</groupId>
+			<artifactId>telegrambots-longpolling</artifactId>
+			<version>10.4.0</version>
+		</dependency>
+		<dependency>
+			<groupId>org.telegram</groupId>
+			<artifactId>telegrambots-client</artifactId>
+			<version>10.4.0</version>
+		</dependency>
 		<!-- Discord Bot (Spring Boot Starter Discord / JDA) -->
 		<dependency>
 			<groupId>com.zgamelogic</groupId>
