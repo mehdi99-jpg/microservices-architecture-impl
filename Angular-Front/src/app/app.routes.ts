@@ -10,4 +10,8 @@ export const routes: Routes = [
     path: 'add-product',
     loadComponent: () => import('./add-product/add-product').then((m) => m.AddProduct),
   },
+  {
+    path: 'customers',
+    loadComponent: () => import('./customers/customers').then((m) => m.Customers),
+  },
 ];

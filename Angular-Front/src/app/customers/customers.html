@@ -1,0 +1,160 @@
+<section class="ecom-page">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="ecom-page-title mb-1">Customers Directory</h1>
+      <p class="ecom-page-subtitle mb-0">
+        Registered e-commerce clients served by <code>customer-service</code> via API Gateway.
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <button
+        type="button"
+        class="btn btn-ecom-ghost d-inline-flex align-items-center gap-2"
+        (click)="refresh()"
+        [disabled]="loadService.isLoading()"
+      >
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        <span>Refresh</span>
+      </button>
+      <a
+        routerLink="/add-customer"
+        class="btn btn-ecom-primary d-inline-flex align-items-center gap-2"
+      >
+        <i class="bi bi-person-plus" aria-hidden="true"></i>
+        <span>Add Customer</span>
+      </a>
+    </div>
+  </div>
+
+  @if (loadService.isLoading()) {
+    <div class="ecom-glass-card ecom-state-box" role="status" aria-live="polite">
+      <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
+      <p class="fw-semibold text-dark mb-1">Loading customers…</p>
+      <p class="small text-muted mb-0">Fetching live directory from Gateway :8888</p>
+    </div>
+  }
+
+  @if (customers$ | async; as state) {
+    @switch (state.status) {
+      @case (RequestStatus.SUCCESS) {
+        @if (state.customers; as customers) {
+          <!-- KPI Row -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <div class="ecom-kpi-card d-flex align-items-center gap-3">
+                <span class="ecom-kpi-icon ecom-kpi-icon--indigo">
+                  <i class="bi bi-people-fill" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <div class="ecom-kpi-label">Registered Customers</div>
+                  <div class="ecom-kpi-value">{{ customers.length }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="ecom-kpi-card d-flex align-items-center gap-3">
+                <span class="ecom-kpi-icon ecom-kpi-icon--teal">
+                  <i class="bi bi-envelope-check" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <div class="ecom-kpi-label">Unique Email Domains</div>
+                  <div class="ecom-kpi-value">{{ distinctDomains(customers) }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table Card -->
+          <div class="ecom-glass-card">
+            <div class="customers-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3">
+              <div class="d-flex align-items-center gap-2">
+                <span class="fw-bold text-dark">All Customers</span>
+                <span class="ecom-id-pill">{{ filterCustomers(customers).length }} clients</span>
+              </div>
+
+              <div class="customers-search-wrap">
+                <i class="bi bi-search customers-search-icon" aria-hidden="true"></i>
+                <input
+                  type="search"
+                  class="form-control ecom-input customers-search-input"
+                  placeholder="Filter by name, email, or ID…"
+                  aria-label="Filter customers by name, email, or ID"
+                  [value]="searchTerm()"
+                  (input)="onSearch($event)"
+                />
+              </div>
+            </div>
+
+            @let filtered = filterCustomers(customers);
+            @if (filtered.length > 0) {
+              <div class="table-responsive">
+                <table class="table ecom-table align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">ID</th>
+                      <th scope="col">Customer</th>
+                      <th scope="col">Email Address</th>
+                      <th scope="col" class="text-end">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (customer of filtered; track customer.id ?? customer.email) {
+                      <tr>
+                        <td>
+                          <span class="ecom-id-pill">#{{ customer.id }}</span>
+                        </td>
+                        <td>
+                          <div class="d-flex align-items-center gap-2">
+                            <span class="ecom-avatar">{{ initials(customer.name) }}</span>
+                            <span class="fw-semibold text-dark">{{ customer.name }}</span>
+                          </div>
+                        </td>
+                        <td>
+                          <span class="text-muted">
+                            <i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ customer.email }}
+                          </span>
+                        </td>
+                        <td class="text-end">
+                          <span class="ecom-badge-stock ecom-badge-stock--ok">
+                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                            <span>Active</span>
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <div class="ecom-state-box">
+                <i class="bi bi-person-x fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
+                <p class="fw-semibold text-dark mb-1">No matching customers found</p>
+                <p class="small text-muted mb-0">Try another filter or register a new customer.</p>
+              </div>
+            }
+          </div>
+        }
+      }
+
+      @case (RequestStatus.ERROR) {
+        <div class="ecom-glass-card p-4" role="alert">
+          <div class="ecom-error-alert d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-start gap-3">
+              <i class="bi bi-exclamation-octagon-fill fs-4" aria-hidden="true"></i>
+              <div>
+                <h2 class="h6 fw-bold mb-1">Could not reach Customer Service</h2>
+                <p class="small mb-0">{{ state.errorMessage }}</p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ecom-ghost" (click)="refresh()">
+              <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Retry
+            </button>
+          </div>
+        </div>
+      }
+    }
+  }
+</section>
