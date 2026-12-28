@@ -1,0 +1,31 @@
+### Refresh customer-service configuration from Config Server
+POST http://localhost:8081/actuator/refresh
+Accept: application/json
+
+### Test global params (@Value + @RefreshScope)
+GET http://localhost:8081/testConfig1
+Accept: application/json
+
+### Test customer.params (@ConfigurationProperties record)
+GET http://localhost:8081/testConfig2
+Accept: application/json
+
+### Config Server - customer-service profiles
+GET http://localhost:9999/customer-service/default
+Accept: application/json
+
+###
+GET http://localhost:9999/customer-service/dev
+Accept: application/json
+
+###
+GET http://localhost:9999/customer-service/prod
+Accept: application/json
+
+### Full Bill via API Gateway (dynamic routing)
+GET http://localhost:8888/BILLING-SERVICE/api/bills/1
+Accept: application/json
+
+### Billing Service Actuator Health (Resilience4J)
+GET http://localhost:8083/actuator/health
+Accept: application/json
