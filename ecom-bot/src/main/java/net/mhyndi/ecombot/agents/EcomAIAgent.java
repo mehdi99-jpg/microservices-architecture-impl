@@ -4,6 +4,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
+import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
@@ -12,7 +13,8 @@ public class EcomAIAgent {
     private final ChatClient chatClient;
 
     public EcomAIAgent(ChatClient.Builder chatClientBuilder,
-                       SessionService sessionService) {
+                       SessionService sessionService,
+                       ToolCallbackProvider tools) {
         this.chatClient = chatClientBuilder
                 .defaultSystem("""
                         You are the E-Commerce AI Assistant. You ONLY assist with E-Commerce customers, inventory products, and billing/invoice operations using the available MCP tools.
@@ -29,6 +31,7 @@ public class EcomAIAgent {
                         Assistant: I am an E-Commerce AI assistant and I can only assist with customer, product inventory, and billing operations.
                         """)
                 .defaultAdvisors(SessionAdvisors.builder(sessionService).build())
+                .defaultToolCallbacks(tools)
                 .build();
     }
 
