@@ -9,7 +9,7 @@
 
 ## Overview
 
-`billing-service` manages customer invoices (`Bill`) and line items (`ProductItem`) in its own H2 database (`billing-db`), and aggregates remote `Customer` and `Product` data from `customer-service` and `inventory-service` using **Spring Cloud OpenFeign** protected by **Resilience4J** fault-tolerance patterns.
+`billing-service` manages customer invoices (`Bill`) and line items (`ProductItem`) in its own H2 database (`billing-db`), aggregates remote `Customer` and `Product` data from `customer-service` and `inventory-service` using **Spring Cloud OpenFeign** protected by **Resilience4J** fault-tolerance patterns, and exposes billing operations as **MCP (Model Context Protocol) Tools** over Streamable HTTP (`/mcp`) for `ecom-bot`.
 
 ### Key Components
 - **Entities:**
@@ -18,12 +18,14 @@
 - **Transient Remote Models:**
   - [`Customer.java`](src/main/java/net/mhyndi/billingservice/model/Customer.java) & [`Product.java`](src/main/java/net/mhyndi/billingservice/model/Product.java) — DTOs deserialized from remote microservice JSON responses.
 - **Repositories:**
-  - [`BillRepository.java`](src/main/java/net/mhyndi/billingservice/repository/BillRepository.java) & [`ProductItemRepository.java`](src/main/java/net/mhyndi/billingservice/repository/ProductItemRepository.java) — Exposed via `@RepositoryRestResource` (with `findByBillId(Long billId)`).
+  - [`BillRepository.java`](src/main/java/net/mhyndi/billingservice/repository/BillRepository.java) & [`ProductItemRepository.java`](src/main/java/net/mhyndi/billingservice/repository/ProductItemRepository.java) — Exposed via `@RepositoryRestResource` (with `findByCustomerId(Long customerId)` and `findByBillId(Long billId)`).
+- **MCP Server & Domain Service:**
+  - [`BillingService.java`](src/main/java/net/mhyndi/billingservice/service/BillingService.java) — `@Service @Transactional` **Spring AI MCP Server** exposing 4 `@McpTool` operations (`getAllBills`, `getBillById`, `getBillsByCustomerId`, `createBill`) enriched via the Resilience4J-protected OpenFeign clients.
 - **OpenFeign Clients + Resilience4J:**
   - [`CustomerServiceRestClient.java`](src/main/java/net/mhyndi/billingservice/feign/CustomerServiceRestClient.java) — Calls `customer-service` (`GET /customers/{id}`) with `@CircuitBreaker` (fallback: `Default Customer`), `@Retry`, `@RateLimiter`, and `@Bulkhead`.
   - [`InventoryServiceRestClient.java`](src/main/java/net/mhyndi/billingservice/feign/InventoryServiceRestClient.java) — Calls `inventory-service` (`GET /products/{id}`) with `@CircuitBreaker` (fallback: `Default Product`), `@Retry`, `@RateLimiter`, and `@Bulkhead`.
 - **Web Controller:**
-  - [`BillRestController.java`](src/main/java/net/mhyndi/billingservice/web/BillRestController.java) — Exposes `GET /api/bills/{id}`, hydrating the local `Bill` with remote `Customer` and `Product` details via OpenFeign.
+  - [`BillRestController.java`](src/main/java/net/mhyndi/billingservice/web/BillRestController.java) — Exposes `GET /api/bills/{id}`, delegating directly to `BillingService`.
 - **Data Seeding:**
   - [`BillingServiceApplication.java`](src/main/java/net/mhyndi/billingservice/BillingServiceApplication.java) — Enabled with `@EnableFeignClients`; seeds bills for customers `1..3` with product items `1..3` (prices rounded to 2 decimal places).
 
@@ -49,6 +51,7 @@ Configured centrally in [`ecom-ms-config-repo/billing-service.properties`](https
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `http://localhost:8083/api/bills/{id}` | Full hydrated bill (local DB + OpenFeign Customer & Products) |
+| `POST` | `http://localhost:8083/mcp` | Spring AI **MCP Streamable HTTP Server** endpoint (`spring.ai.mcp.server.protocol=streamable`) |
 | `GET` | `http://localhost:8083/bills` | Raw Spring Data REST bills |
 | `GET` | `http://localhost:8083/productItems` | Raw Spring Data REST product items |
 | `GET` | `http://localhost:8083/actuator/health` | Detailed health including Resilience4J Circuit Breakers |
@@ -80,3 +83,8 @@ cd billing-service
 ![Customer Service Fallback](../snapshots/22-billing-service-circuit-breaker-customer-fallback.png)
 ![Full Fallback (Customer & Inventory Down)](../snapshots/23-billing-service-circuit-breaker-full-fallback.png)
 ![Actuator Health with Resilience4J Metrics](../snapshots/24-billing-service-actuator-health-resilience4j.png)
+
+### MCP Server Tools Invoked via AI Agent (`ecom-bot`)
+![Billing MCP via Swagger](../snapshots/35-ecom-bot-swagger-mcp-bill-details.png)
+![Billing MCP Create Bill via Discord](../snapshots/42-ecom-bot-discord-mcp-create-bill-and-multi-tool.png)
+![Billing MCP Formatted Table via Telegram](../snapshots/44-ecom-bot-telegram-formatted-tables.jpg)

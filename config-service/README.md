@@ -9,7 +9,7 @@
 
 ## Overview
 
-`config-service` is the **Spring Cloud Config Server** (`@EnableConfigServer`) responsible for serving externalized, version-controlled configuration to all business microservices (`customer-service`, `inventory-service`, `billing-service`).
+`config-service` is the **Spring Cloud Config Server** (`@EnableConfigServer`) responsible for serving externalized, version-controlled configuration to all business and agentic microservices (`customer-service`, `inventory-service`, `billing-service`, `ecom-bot`)—including MCP Streamable HTTP flags, Ollama LLM settings, and secret-free `${ECOM_*}` bot token placeholders.
 
 It pulls `.properties` files directly from a dedicated external GitHub repository ([ecom-ms-config-repo](https://github.com/mehdi99-jpg/ecom-ms-config-repo)), separating configuration management from application source code.
 
@@ -49,6 +49,7 @@ File: [`src/main/resources/application.properties`](src/main/resources/applicati
 - **Customer Service Profiles:** `GET http://localhost:9999/customer-service/{default|dev|prod}`
 - **Inventory Service Profiles:** `GET http://localhost:9999/inventory-service/{default|dev|prod}`
 - **Billing Service Profiles:** `GET http://localhost:9999/billing-service/{default|dev|prod}`
+- **AI Agent (`ecom-bot`) Profiles:** `GET http://localhost:9999/ecom-bot/{default|dev|prod}`
 - **Actuator Health:** `GET http://localhost:9999/actuator/health`
 
 ## Running Locally

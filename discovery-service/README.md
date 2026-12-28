@@ -12,7 +12,7 @@
 
 ### Key Responsibilities
 - Acts as the central service directory (`@EnableEurekaServer`).
-- Enables **Spring Cloud Gateway** (`gateway-service`) to route traffic dynamically using logical service names (`CUSTOMER-SERVICE`, `INVENTORY-SERVICE`, `BILLING-SERVICE`).
+- Enables **Spring Cloud Gateway** (`gateway-service`) to route traffic dynamically using logical service names (`CUSTOMER-SERVICE`, `INVENTORY-SERVICE`, `BILLING-SERVICE`, `ECOM-BOT`).
 - Enables **OpenFeign** clients in `billing-service` to discover and load-balance calls to `customer-service` and `inventory-service`.
 - Exposes Spring Boot Actuator endpoints for operational health checks.
 
@@ -50,7 +50,8 @@ cd discovery-service
 
 ## Snapshots
 
-### Eureka Dashboard — All 5 Microservices Registered & UP
+### Eureka Dashboard — Registered Microservices (`UP`)
+*(With `ecom-bot` running on port `8084`, `ECOM-BOT` also registers alongside these 5 core services.)*
 ![Eureka Dashboard All Microservices](../snapshots/32-discovery-service-eureka-all-microservices.png)
 
 ### Eureka Dashboard — Initial Registration (`customer-service`, `inventory-service`, `gateway-service`)

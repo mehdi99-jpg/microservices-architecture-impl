@@ -1,14 +1,14 @@
-# E-Commerce Microservices Architecture (`ecom-ms-app`)
+# E-Commerce Agentic Microservices Architecture (`ecom-ms-app`)
 
 **Author:** Hyndi Mehdi  
-**Group ID:** `net.mhyndi` | **Java:** 21 | **Spring Boot:** `4.2.1` | **Spring Cloud:** `2026.0.1`  
+**Group ID:** `net.mhyndi` | **Java:** 21 | **Spring Boot:** `4.2.1` | **Spring Cloud:** `2026.0.1` | **Spring AI:** `2.1.1`  
 **External Configuration Repository:** [ecom-ms-config-repo](https://github.com/mehdi99-jpg/ecom-ms-config-repo)
 
 ---
 
 ## Overview
 
-`ecom-ms-app` is a complete **Java / Spring Boot / Spring Cloud microservices architecture** implementing an e-commerce backend with service discovery, dynamic API gateway routing, declarative inter-service communication (OpenFeign), fault tolerance (Resilience4J), observability (Spring Boot Actuator), and centralized externalized configuration backed by a dedicated Git repository.
+`ecom-ms-app` is a complete **Agentic Java / Spring Boot / Spring Cloud / Spring AI microservices platform** implementing an e-commerce backend with service discovery, dynamic API gateway routing, declarative inter-service communication (OpenFeign), fault tolerance (Resilience4J), observability (Actuator), centralized externalized Git configuration, **Model Context Protocol (MCP)** tool exposure across all business services, and a conversational **AI Agent (`ecom-bot`)** powered by local **Ollama (`qwen2.5:7b`)** accessible via **REST / Swagger UI**, **API Gateway**, **Discord**, and **Telegram**.
 
 ---
 
@@ -16,46 +16,80 @@
 
 ```mermaid
 flowchart LR
-    Client["Client / Browser / HTTP Client"] --> Gateway["gateway-service<br/>Port 8888<br/>(Spring Cloud Reactive Gateway)"]
+    subgraph Channels["User Channels"]
+        Client["Browser / Swagger UI / HTTP Client"]
+        Discord["Discord Server (JDA)<br/>#general"]
+        Telegram["Telegram (@mhyndi_ecom_bot)<br/>Text + Photo Support"]
+    end
 
-    Gateway -- "Dynamic Routing (Eureka)" --> Customer["customer-service<br/>Port 8081<br/>(H2: customers-db)"]
-    Gateway -- "Dynamic Routing (Eureka)" --> Inventory["inventory-service<br/>Port 8082<br/>(H2: products-db)"]
-    Gateway -- "Dynamic Routing (Eureka)" --> Billing["billing-service<br/>Port 8083<br/>(H2: billing-db)"]
+    subgraph Infra["Spring Cloud Infrastructure"]
+        Gateway["gateway-service :8888<br/>Reactive Gateway + Netty 120s Timeout"]
+        Eureka["discovery-service :8761<br/>Netflix Eureka Server"]
+        Config["config-service :9999<br/>Spring Cloud Config Server"]
+        GitRepo["External Git Repo<br/>ecom-ms-config-repo"]
+    end
+
+    subgraph Agentic["Agentic AI Layer"]
+        Bot["ecom-bot :8084<br/>EcomAIAgent (/chat & /chatStream)<br/>Session Memory + Guardrails + MCP Client"]
+        Ollama["Local Ollama :11434<br/>qwen2.5:7b"]
+    end
+
+    subgraph Core["Business Microservices & MCP Servers"]
+        Customer["customer-service :8081<br/>REST + MCP /mcp + H2 (customers-db)"]
+        Inventory["inventory-service :8082<br/>REST + MCP /mcp + H2 (products-db)"]
+        Billing["billing-service :8083<br/>REST + MCP /mcp + H2 (billing-db)<br/>OpenFeign + Resilience4J"]
+    end
+
+    Client --> Gateway
+    Gateway -- "Dynamic Routing (Eureka)" --> Customer
+    Gateway -- "Dynamic Routing (Eureka)" --> Inventory
+    Gateway -- "Dynamic Routing (Eureka)" --> Billing
+    Gateway -- "Dynamic Routing (Eureka)" --> Bot
+
+    Discord <-->|"WebSocket (JDA)"| Bot
+    Telegram <-->|"Long Polling (HTML + Pre Tables)"| Bot
+
+    Bot <-->|"LLM Inference"| Ollama
+    Bot <-->|"MCP Streamable HTTP /mcp"| Customer
+    Bot <-->|"MCP Streamable HTTP /mcp"| Inventory
+    Bot <-->|"MCP Streamable HTTP /mcp"| Billing
 
     Billing -- "OpenFeign + Resilience4J" --> Customer
     Billing -- "OpenFeign + Resilience4J" --> Inventory
 
-    Customer -. "Register & Heartbeat" .-> Eureka["discovery-service<br/>Port 8761<br/>(Netflix Eureka Server)"]
-    Inventory -. "Register & Heartbeat" .-> Eureka
-    Billing -. "Register & Heartbeat" .-> Eureka
+    Customer -. "Register" .-> Eureka
+    Inventory -. "Register" .-> Eureka
+    Billing -. "Register" .-> Eureka
+    Bot -. "Register" .-> Eureka
     Gateway -. "Fetch Registry" .-> Eureka
     Config -. "Register" .-> Eureka
 
-    Customer -. "Fetch Config" .-> Config["config-service<br/>Port 9999<br/>(Spring Cloud Config Server)"]
+    Customer -. "Fetch Config" .-> Config
     Inventory -. "Fetch Config" .-> Config
     Billing -. "Fetch Config" .-> Config
-
-    Config -- "Git Clone / Pull (main)" --> GitRepo["External Git Repo<br/>ecom-ms-config-repo"]
+    Bot -. "Fetch Config" .-> Config
+    Config -- "Git Clone / Pull (main)" --> GitRepo
 ```
 
 ---
 
 ## Microservices Directory
 
-| Microservice | Port | Database | Core Responsibility | Documentation |
+| Microservice | Port | Database / Runtime | Core Responsibility | Documentation |
 | :--- | :---: | :--- | :--- | :--- |
 | **`discovery-service`** | `8761` | — | Netflix Eureka Service Registry for dynamic service discovery | [discovery-service/README.md](discovery-service/README.md) |
 | **`config-service`** | `9999` | — | Spring Cloud Config Server pulling profiles from [`ecom-ms-config-repo`](https://github.com/mehdi99-jpg/ecom-ms-config-repo) | [config-service/README.md](config-service/README.md) |
-| **`gateway-service`** | `8888` | — | Reactive WebFlux API Gateway with dynamic Eureka route discovery | [gateway-service/README.md](gateway-service/README.md) |
-| **`customer-service`** | `8081` | H2 (`customers-db`) | Customer CRUD API (`@RepositoryRestResource`), ID exposure, Config Server & `@RefreshScope` demo | [customer-service/README.md](customer-service/README.md) |
-| **`inventory-service`** | `8082` | H2 (`products-db`) | Product catalog CRUD API (`@RepositoryRestResource`), ID exposure, 10 seeded products | [inventory-service/README.md](inventory-service/README.md) |
-| **`billing-service`** | `8083` | H2 (`billing-db`) | Bills & ProductItems, OpenFeign aggregation (`GET /api/bills/{id}`), Resilience4J fault tolerance | [billing-service/README.md](billing-service/README.md) |
+| **`gateway-service`** | `8888` | — | Reactive WebFlux API Gateway with dynamic Eureka route discovery & Netty `120s` Ollama timeouts | [gateway-service/README.md](gateway-service/README.md) |
+| **`customer-service`** | `8081` | H2 (`customers-db`) | Customer CRUD API (`@RepositoryRestResource`), ID exposure, `@RefreshScope` demo, **MCP Server (`4` tools)** | [customer-service/README.md](customer-service/README.md) |
+| **`inventory-service`** | `8082` | H2 (`products-db`) | Product catalog CRUD API (`@RepositoryRestResource`), ID exposure, 10 seeded products, **MCP Server (`4` tools)** | [inventory-service/README.md](inventory-service/README.md) |
+| **`billing-service`** | `8083` | H2 (`billing-db`) | Bills & ProductItems, OpenFeign aggregation (`GET /api/bills/{id}`), Resilience4J fault tolerance, **MCP Server (`4` tools)** | [billing-service/README.md](billing-service/README.md) |
+| **`ecom-bot`** | `8084` | Ollama (`qwen2.5:7b`) | Agentic AI Orchestrator (Spring AI `2.1.1` Session Memory, Guardrails, MCP Client, `/chat` & `/chatStream`, **Discord JDA**, **Telegram Bot**, `ResponseFormatter`) | [ecom-bot/README.md](ecom-bot/README.md) |
 
 ---
 
-## End-to-End Request Workflow
+## End-to-End Workflows
 
-When a client requests an aggregated invoice through the API Gateway (`GET http://localhost:8888/BILLING-SERVICE/api/bills/1`):
+### 1. Aggregated Invoice Request (`GET /BILLING-SERVICE/api/bills/1`)
 
 ```mermaid
 sequenceDiagram
@@ -89,13 +123,40 @@ sequenceDiagram
     G-->>C: 200 OK (JSON response)
 ```
 
+### 2. Agentic Multi-Channel MCP Flow (Discord / Telegram / Swagger)
+
+```mermaid
+sequenceDiagram
+    participant U as User (Discord / Telegram / Swagger)
+    participant Bot as ecom-bot (8084)
+    participant LLM as Ollama qwen2.5:7b (11434)
+    participant CS as customer-service (/mcp)
+    participant BS as billing-service (/mcp)
+
+    U->>Bot: "Find Mehdi's customer id and show me all of his bills"
+    Bot->>Bot: Load Session Memory (sessionId) & System Guardrails
+    Bot->>LLM: Prompt + 12 MCP Tool Schemas
+    LLM-->>Bot: Tool Call: searchCustomersByName("Mehdi")
+    Bot->>CS: MCP Streamable HTTP -> searchCustomersByName
+    CS-->>Bot: Customer { id: 1, name: "Mehdi" }
+    Bot->>LLM: Tool Result
+    LLM-->>Bot: Tool Call: getBillsByCustomerId(1)
+    Bot->>BS: MCP Streamable HTTP -> getBillsByCustomerId(1) (enriched via OpenFeign)
+    BS-->>Bot: Enriched Bills + ProductItems JSON
+    Bot->>LLM: Tool Result
+    LLM-->>Bot: Clean Markdown Bill Table
+    Bot->>Bot: Save turn to Session Memory & align table (ResponseFormatter)
+    Bot-->>U: Formatted bold header + aligned monospace table
+```
+
 ---
 
 ## How Everything Works Together
 
 ### 1. Centralized Configuration & Live Refresh
-- Every business microservice (`customer-service`, `inventory-service`, `billing-service`) keeps only **3 bootstrap lines** locally (`spring.application.name`, `server.port`, `spring.config.import=optional:configserver:http://localhost:9999`).
-- All H2, JPA/SQL, Eureka, Actuator, Resilience4J, and profile-specific (`default`, `dev`, `prod`) settings live in the separate Git repository **[ecom-ms-config-repo](https://github.com/mehdi99-jpg/ecom-ms-config-repo)**.
+- Every business & agentic microservice (`customer-service`, `inventory-service`, `billing-service`, `ecom-bot`) keeps only a minimal local bootstrap `application.properties` pointing to `config-service` (`http://localhost:9999`).
+- All H2, JPA/SQL, Eureka, Actuator, Resilience4J, MCP Server/Client, Ollama, and profile-specific (`default`, `dev`, `prod`) settings live in the separate Git repository **[ecom-ms-config-repo](https://github.com/mehdi99-jpg/ecom-ms-config-repo)**.
+- Bot tokens are never stored in Git: `ecom-bot.properties` uses namespaced placeholders (`${ECOM_DISCORD_BOT_TOKEN:}`, `${ECOM_TELEGRAM_BOT_TOKEN:}` via `ecom.telegram.token`), resolved from a local gitignored `ecom-bot/.env` file.
 - Updating a property in `ecom-ms-config-repo` and sending `POST /actuator/refresh` updates `@RefreshScope` beans and `@ConfigurationProperties` records live with zero downtime.
 
 > **Production Remark — Automating Config Propagation (Beyond Manual `/actuator/refresh`):**  
@@ -106,25 +167,26 @@ sequenceDiagram
 > - **Cloud-Native Alternative (Kubernetes):** Mounting Kubernetes `ConfigMap`s with Spring Cloud Kubernetes Config Watcher or Stakater Reloader.
 
 ### 2. Service Registration & Dynamic Routing
-- `discovery-service` (Eureka Server) maintains a live registry of all running instances.
-- `gateway-service` evolved through four routing strategies (static URL YAML → load-balanced `lb://` YAML → Java `RouteLocator` bean → **dynamic `DiscoveryClientRouteDefinitionLocator`**), allowing automatic routing by service name (`/<SERVICE-NAME>/**`).
+- `discovery-service` (Eureka Server) maintains a live registry of all running instances (`CUSTOMER-SERVICE`, `INVENTORY-SERVICE`, `BILLING-SERVICE`, `CONFIG-SERVICE`, `GATEWAY-SERVICE`, `ECOM-BOT`).
+- `gateway-service` evolved through four routing strategies (static URL YAML → load-balanced `lb://` YAML → Java `RouteLocator` bean → **dynamic `DiscoveryClientRouteDefinitionLocator`**) and tunes Reactor Netty timeouts (`120s`) so AI inference routed through `/ECOM-BOT/**` completes cleanly.
 
 ### 3. Synchronous Aggregation & Fault Tolerance
-- `billing-service` calls `customer-service` and `inventory-service` declaratively via **OpenFeign**.
-- Both Feign clients are wrapped with **Resilience4J**:
-  - **Circuit Breaker + Fallbacks:** Returns `Default Customer` / `Default Product` instead of `500` errors when downstream services are unavailable.
-  - **Retry:** Retries transient failures (`3` attempts, `500ms` backoff).
-  - **Rate Limiter:** Caps outbound request bursts (`10` calls / `10s`).
-  - **Bulkhead:** Restricts max concurrent calls (`5`) to prevent thread exhaustion.
-  - **TimeLimiter & OpenFeign Timeouts:** Enforces `2s` connect/read timeouts.
-  - **Actuator Health Indicators:** Publishes real-time circuit breaker & rate limiter metrics at `/actuator/health`.
+- `billing-service` calls `customer-service` and `inventory-service` declaratively via **OpenFeign**, wrapped with **Resilience4J**:
+  - **Circuit Breaker + Fallbacks** (`Default Customer` / `Default Product`), **Retry** (`3` attempts, `500ms`), **Rate Limiter** (`10` / `10s`), **Bulkhead** (`5` concurrent calls), **TimeLimiter & Feign Timeouts** (`2s`), and **Actuator Health Indicators**.
+
+### 4. Agentic AI Layer (MCP + Ollama + Discord + Telegram)
+- **Distributed MCP Servers (`12` tools total):** `customer-service`, `inventory-service`, and `billing-service` each run `spring-ai-starter-mcp-server-webmvc` (`spring.ai.mcp.server.protocol=streamable`) exposing `@McpTool` / `@McpToolParam` read & write operations at `/mcp`.
+- **Conversational AI Agent (`ecom-bot`):** Connects to all 3 MCP servers via `spring-ai-starter-mcp-client`, binds tools via `ToolCallbackProvider`, runs local **Ollama (`qwen2.5:7b`)**, maintains isolated conversation history using **Spring AI `2.1.1` Session API** (`InMemorySessionRepository` + `SessionAdvisors`), enforces a strict e-commerce off-topic guardrail, and exposes both blocking (`/chat`) and streaming (`/chatStream` `Flux<String>`) endpoints.
+- **Multi-Channel Bots & Table Formatting:** Both **Discord** (JDA `@DiscordController` with `MESSAGE_CONTENT` intent and `2000`-char chunking) and **Telegram** (long-polling `10.4.0` with typing indicators, HTML parse mode, and multimodal photo attachment support) share the exact same `EcomAIAgent` and use `ResponseFormatter` to render crisp, evenly aligned monospace tables.
 
 ---
 
 ## Technology Stack
 
 - **Language & Runtime:** Java 21
-- **Framework:** Spring Boot `4.2.1` | Spring Cloud `2026.0.1`
+- **Framework:** Spring Boot `4.2.1` | Spring Cloud `2026.0.1` | Spring AI `2.1.1`
+- **AI & Agentic Layer:** Ollama (`qwen2.5:7b`), Model Context Protocol (MCP Streamable HTTP Server & Client), Spring AI Session API, Reactive `Flux<String>` Streaming
+- **Chat Clients & API Docs:** Discord (`com.zgamelogic:spring-boot-starter-discord:5.0.4` / JDA `6.0.0`), Telegram Bots (`10.4.0`), Springdoc OpenAPI / Swagger UI (`3.3.0`)
 - **Build System:** Apache Maven (Maven Wrapper `3.9.9`)
 - **Persistence:** Spring Data JPA, Spring Data REST (HAL), H2 In-Memory Database
 - **Cloud Infrastructure:** Netflix Eureka Server/Client, Spring Cloud Reactive Gateway (WebFlux), Spring Cloud Config Server/Client
@@ -135,7 +197,13 @@ sequenceDiagram
 
 ## Getting Started (Startup Order)
 
-Start the microservices in the following order so discovery and centralized configuration are available first:
+### Prerequisites
+- **Java 21** (e.g., GraalVM JDK 21) & Maven (or the included `mvnw.cmd` wrapper)
+- **Ollama** running locally on `:11434` with `qwen2.5:7b` pulled (`ollama pull qwen2.5:7b`)
+- *(Optional for Discord & Telegram)* Copy `ecom-bot/.env.example` to gitignored `ecom-bot/.env` and set `ECOM_DISCORD_BOT_TOKEN` and `ECOM_TELEGRAM_BOT_TOKEN`.
+
+### Recommended Startup Order
+Start the microservices in the following order so discovery, configuration, and all 3 MCP servers are ready before `ecom-bot` connects:
 
 1. **`discovery-service`** (`8761`) — `cd discovery-service && .\mvnw.cmd spring-boot:run`
 2. **`config-service`** (`9999`) — `cd config-service && .\mvnw.cmd spring-boot:run`
@@ -143,16 +211,17 @@ Start the microservices in the following order so discovery and centralized conf
 4. **`inventory-service`** (`8082`) — `cd inventory-service && .\mvnw.cmd spring-boot:run`
 5. **`billing-service`** (`8083`) — `cd billing-service && .\mvnw.cmd spring-boot:run`
 6. **`gateway-service`** (`8888`) — `cd gateway-service && .\mvnw.cmd spring-boot:run`
+7. **`ecom-bot`** (`8084`) — `cd ecom-bot && .\mvnw.cmd spring-boot:run`
 
-You can run pre-built HTTP test requests directly inside IntelliJ IDEA using [`requests.http`](requests.http).
+Pre-built HTTP test requests for every service (including Config refresh, Resilience4J health, Gateway routing, and `ecom-bot` MCP chat/streaming) are included in [`requests.http`](requests.http).
 
 ---
 
 ## Verification Snapshots
 
-All 32 verification screenshots are stored in [`snapshots/`](snapshots/) and embedded in each respective microservice README. Below are the end-to-end architecture highlights:
+All **44** verification screenshots are stored in [`snapshots/`](snapshots/) and embedded in each respective microservice README. Below are the end-to-end architecture highlights:
 
-### 1. Service Discovery — Eureka Dashboard (`8761`) — All Microservices UP
+### 1. Service Discovery — Eureka Dashboard (`8761`)
 ![Eureka Dashboard All Microservices](./snapshots/32-discovery-service-eureka-all-microservices.png)
 
 ### 2. Domain Microservices — Customers (`8081`) & Inventory (`8082`)
@@ -173,4 +242,20 @@ All 32 verification screenshots are stored in [`snapshots/`](snapshots/) and emb
 ![Customer Service /testConfig2 Record](./snapshots/30-customer-service-test-config2-record.png)
 ![Customer Service /testConfig1 After Refresh](./snapshots/31-customer-service-test-config1-after-refresh.png)
 
-> For the complete per-service screenshot galleries (all 32 snapshots), see each microservice's dedicated README linked in the [Microservices Directory](#microservices-directory) above.
+### 6. Agentic AI (`ecom-bot :8084`) — Swagger UI, MCP Tools, Session Memory & Guardrails
+| MCP Bill Details (OpenFeign Enriched) | Session Memory Recall & Off-Topic Guardrail |
+| :---: | :---: |
+| ![Swagger MCP Bill Details](./snapshots/35-ecom-bot-swagger-mcp-bill-details.png) | ![Swagger Session Memory Recall](./snapshots/36-ecom-bot-swagger-session-memory-recall.png) |
+
+![Swagger Off-Topic Guardrail](./snapshots/37-ecom-bot-swagger-offtopic-guardrail.png)
+
+### 7. Multi-Channel Bots — Discord (`EcomBot`) & Telegram (`@mhyndi_ecom_bot`)
+| Discord — Create Customer & Missing-Field Memory | Discord — Create Bill & Multi-Tool Reasoning |
+| :---: | :---: |
+| ![Discord Create Customers and Memory](./snapshots/39-ecom-bot-discord-mcp-create-customers-memory.png) | ![Discord Create Bill and Multi-Tool](./snapshots/42-ecom-bot-discord-mcp-create-bill-and-multi-tool.png) |
+
+| Telegram — Formatted Aligned Bill & Inventory Tables |
+| :---: |
+| ![Telegram Formatted Aligned Tables](./snapshots/44-ecom-bot-telegram-formatted-tables.jpg) |
+
+> For the complete per-service screenshot galleries (all 44 snapshots), see each microservice's dedicated README linked in the [Microservices Directory](#microservices-directory) above.
