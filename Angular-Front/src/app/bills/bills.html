@@ -1,0 +1,208 @@
+<section class="ecom-page">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="ecom-page-title mb-1">Invoices &amp; Billing</h1>
+      <p class="ecom-page-subtitle mb-0">
+        Aggregated invoices hydrated via OpenFeign &amp; Resilience4J from <code>billing-service</code>.
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <button
+        type="button"
+        class="btn btn-ecom-ghost d-inline-flex align-items-center gap-2"
+        (click)="refresh()"
+        [disabled]="loadService.isLoading()"
+      >
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+        <span>Refresh</span>
+      </button>
+      <a routerLink="/add-bill" class="btn btn-ecom-primary d-inline-flex align-items-center gap-2">
+        <i class="bi bi-receipt" aria-hidden="true"></i>
+        <span>Create Bill</span>
+      </a>
+    </div>
+  </div>
+
+  @if (loadService.isLoading()) {
+    <div class="ecom-glass-card ecom-state-box" role="status" aria-live="polite">
+      <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
+      <p class="fw-semibold text-dark mb-1">Loading invoices…</p>
+      <p class="small text-muted mb-0">Hydrating customer and product details through Gateway :8888</p>
+    </div>
+  }
+
+  @if (bills$ | async; as state) {
+    @switch (state.status) {
+      @case (RequestStatus.SUCCESS) {
+        @if (state.bills; as bills) {
+          <!-- KPI Row -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <div class="ecom-kpi-card d-flex align-items-center gap-3">
+                <span class="ecom-kpi-icon ecom-kpi-icon--indigo">
+                  <i class="bi bi-receipt-cutoff" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <div class="ecom-kpi-label">Total Invoices</div>
+                  <div class="ecom-kpi-value">{{ bills.length }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="ecom-kpi-card d-flex align-items-center gap-3">
+                <span class="ecom-kpi-icon ecom-kpi-icon--teal">
+                  <i class="bi bi-currency-euro" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <div class="ecom-kpi-label">Total Billed Revenue</div>
+                  <div class="ecom-kpi-value">
+                    {{ totalRevenue(bills) | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="ecom-kpi-card d-flex align-items-center gap-3">
+                <span class="ecom-kpi-icon ecom-kpi-icon--amber">
+                  <i class="bi bi-cart-check" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <div class="ecom-kpi-label">Units Billed</div>
+                  <div class="ecom-kpi-value">{{ totalUnitsBilled(bills) | number }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          @let filtered = filterBills(bills);
+          <div class="ecom-glass-card mb-4 px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="fw-bold text-dark">Invoice Ledger</span>
+              <span class="ecom-id-pill">{{ filtered.length }} bills</span>
+            </div>
+
+            <div class="bills-search-wrap">
+              <i class="bi bi-search bills-search-icon" aria-hidden="true"></i>
+              <input
+                type="search"
+                class="form-control ecom-input bills-search-input"
+                placeholder="Filter by Bill ID, customer, or product…"
+                aria-label="Filter bills by ID, customer, or product"
+                [value]="searchTerm()"
+                (input)="onSearch($event)"
+              />
+            </div>
+          </div>
+
+          <!-- Invoices List -->
+          @if (filtered.length > 0) {
+            <div class="d-flex flex-column gap-3">
+              @for (bill of filtered; track bill.id) {
+                <article class="ecom-glass-card">
+                  <div class="bill-header d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3">
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                      <span class="ecom-id-pill">Bill #{{ bill.id }}</span>
+                      <div>
+                        <div class="d-flex align-items-center gap-2">
+                          <span class="fw-bold text-dark">
+                            {{ bill.customer?.name || 'Customer #' + bill.customerId }}
+                          </span>
+                          @if (isFallbackCustomer(bill)) {
+                            <span class="ecom-badge-stock ecom-badge-stock--low">
+                              <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+                              <span>Circuit Fallback</span>
+                            </span>
+                          }
+                        </div>
+                        <div class="small text-muted">
+                          {{ bill.customer?.email || 'No email available' }} ·
+                          <i class="bi bi-calendar3 ms-1 me-1" aria-hidden="true"></i>
+                          {{ bill.billingDate | date: 'medium' }}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="text-end">
+                      <div class="ecom-kpi-label">Invoice Total</div>
+                      <div class="bill-grand-total tabular-nums">
+                        {{ billTotal(bill) | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                      </div>
+                    </div>
+                  </div>
+
+                  @if (bill.productItems && bill.productItems.length > 0) {
+                    <div class="table-responsive">
+                      <table class="table ecom-table align-middle">
+                        <thead>
+                          <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col" class="text-end">Unit Price</th>
+                            <th scope="col" class="text-center">Qty</th>
+                            <th scope="col" class="text-end">Line Subtotal</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (item of bill.productItems; track item.id ?? item.productId) {
+                            <tr>
+                              <td>
+                                <div class="d-flex align-items-center gap-2">
+                                  <span class="fw-semibold text-dark">
+                                    {{ item.product?.name || 'Product #' + item.productId }}
+                                  </span>
+                                  @if (isFallbackProduct(item)) {
+                                    <span class="ecom-badge-stock ecom-badge-stock--low">Fallback</span>
+                                  }
+                                </div>
+                              </td>
+                              <td class="text-end tabular-nums">
+                                {{ item.price | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                              </td>
+                              <td class="text-center fw-semibold tabular-nums">
+                                {{ item.quantity | number }}
+                              </td>
+                              <td class="text-end fw-bold text-dark tabular-nums">
+                                {{ lineTotal(item) | currency: 'EUR' : 'symbol' : '1.2-2' }}
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          } @else {
+            <div class="ecom-glass-card ecom-state-box">
+              <i class="bi bi-receipt fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
+              <p class="fw-semibold text-dark mb-1">No matching bills found</p>
+              <p class="small text-muted mb-0">Clear your filter or create a new invoice.</p>
+            </div>
+          }
+        }
+      }
+
+      @case (RequestStatus.ERROR) {
+        <div class="ecom-glass-card p-4" role="alert">
+          <div class="ecom-error-alert d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-start gap-3">
+              <i class="bi bi-exclamation-octagon-fill fs-4" aria-hidden="true"></i>
+              <div>
+                <h2 class="h6 fw-bold mb-1">Could not reach Billing Service</h2>
+                <p class="small mb-0">{{ state.errorMessage }}</p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ecom-ghost" (click)="refresh()">
+              <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Retry
+            </button>
+          </div>
+        </div>
+      }
+    }
+  }
+</section>
