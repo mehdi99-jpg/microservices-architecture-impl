@@ -320,3 +320,81 @@ body {
   border-radius: 12px;
   padding: 1rem 1.25rem;
 }
+
+/* Rendered Markdown inside BotUi */
+.ecom-markdown {
+  color: var(--ecom-ink-secondary);
+  font-size: 0.94rem;
+  line-height: 1.65;
+}
+
+.ecom-markdown h1,
+.ecom-markdown h2,
+.ecom-markdown h3,
+.ecom-markdown h4 {
+  color: var(--ecom-ink);
+  font-weight: 700;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.ecom-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.ecom-markdown table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0.85rem 0;
+  border: 1px solid var(--ecom-border);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 0.88rem;
+}
+
+.ecom-markdown thead th {
+  background: #f8fafc;
+  color: var(--ecom-ink);
+  font-weight: 700;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--ecom-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ecom-markdown tbody td {
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.7);
+}
+
+.ecom-markdown tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ecom-markdown tbody tr:nth-child(even) {
+  background: rgba(248, 250, 252, 0.55);
+}
+
+.ecom-markdown pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  overflow-x: auto;
+  font-size: 0.84rem;
+}
+
+.ecom-markdown code {
+  color: var(--ecom-primary);
+  background: var(--ecom-indigo-soft);
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  font-size: 0.86em;
+}
+
+.ecom-markdown pre code {
+  color: inherit;
+  background: transparent;
+  padding: 0;
+}

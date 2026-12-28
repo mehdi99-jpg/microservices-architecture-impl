@@ -26,4 +26,8 @@ export const routes: Routes = [
     path: 'add-bill',
     loadComponent: () => import('./add-bill/add-bill').then((m) => m.AddBill),
   },
+  {
+    path: 'bot',
+    loadComponent: () => import('./bot-ui/bot-ui').then((m) => m.BotUi),
+  },
 ];

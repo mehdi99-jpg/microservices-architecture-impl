@@ -1,0 +1,127 @@
+.bot-workspace {
+  max-width: 920px;
+}
+
+.bot-header {
+  background: rgba(248, 250, 252, 0.78);
+  border-bottom: 1px solid var(--ecom-border);
+}
+
+.bot-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #3730a3 0%, #0d9488 100%);
+  color: #ffffff;
+  font-size: 1.2rem;
+  box-shadow: 0 8px 18px -6px rgba(55, 48, 163, 0.45);
+}
+
+.status-pill {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+}
+
+.bot-input-section {
+  border-bottom: 1px solid var(--ecom-border);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.prompt-bar {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 0.4rem 0.45rem;
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.prompt-bar:focus-within {
+  border-color: var(--ecom-primary);
+  box-shadow: 0 0 0 4px rgba(55, 48, 163, 0.12);
+}
+
+.prompt-input {
+  background: transparent;
+  font-size: 0.94rem;
+  color: var(--ecom-ink);
+}
+
+.suggestion-chip {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--ecom-border);
+  border-radius: 999px;
+  padding: 0.34rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ecom-ink-secondary);
+  transition: all 0.15s ease;
+}
+
+.suggestion-chip:hover:not(:disabled) {
+  background: var(--ecom-indigo-soft);
+  border-color: #c7d2fe;
+  color: var(--ecom-primary);
+  transform: translateY(-1px);
+}
+
+.suggestion-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.user-prompt-banner {
+  background: rgba(238, 242, 255, 0.65);
+  border: 1px solid rgba(199, 210, 254, 0.85);
+  border-radius: 12px;
+  padding: 0.65rem 1rem;
+  font-size: 0.92rem;
+}
+
+.prompt-tag {
+  background: var(--ecom-primary);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+}
+
+.thinking-pill {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--ecom-border);
+  border-radius: 999px;
+  padding: 0.42rem 0.95rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ecom-ink-secondary);
+}
+
+.response-surface {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--ecom-border);
+  border-radius: 14px;
+  padding: 1.25rem 1.35rem;
+  box-shadow: var(--ecom-shadow-sm);
+}
+
+.empty-icon {
+  font-size: 2.3rem;
+  color: var(--ecom-accent);
+  opacity: 0.85;
+}

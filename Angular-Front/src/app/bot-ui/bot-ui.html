@@ -1,0 +1,127 @@
+<section class="ecom-page">
+  <div class="ecom-glass-card bot-workspace mx-auto">
+    <!-- Header -->
+    <div class="bot-header d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3">
+      <div class="d-flex align-items-center gap-3">
+        <span class="bot-badge d-inline-flex align-items-center justify-content-center">
+          <i class="bi bi-stars" aria-hidden="true"></i>
+        </span>
+        <div>
+          <h1 class="h5 mb-0 fw-bold text-dark">EcomHub AI Assistant</h1>
+          <p class="mb-0 text-muted small">
+            Ask about products, customers, or invoices powered by Ollama <code>qwen2.5:7b</code> &amp;
+            live MCP tools
+          </p>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="status-pill d-inline-flex align-items-center gap-2">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>MCP Ready</span>
+        </span>
+        <button
+          type="button"
+          class="btn btn-ecom-ghost d-inline-flex align-items-center gap-1"
+          (click)="resetSession()"
+          [disabled]="loadService.isLoading()"
+          title="Start a fresh conversation memory session"
+        >
+          <i class="bi bi-plus-circle" aria-hidden="true"></i>
+          <span>New Chat</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Prompt Input -->
+    <div class="bot-input-section px-4 py-4">
+      <form
+        class="prompt-bar d-flex align-items-center gap-2"
+        (submit)="$event.preventDefault(); askAgent()"
+      >
+        <i class="bi bi-chat-dots text-muted ms-2" aria-hidden="true"></i>
+        <input
+          type="text"
+          class="form-control prompt-input shadow-none border-0"
+          placeholder="Ask EcomHub AI anything about your catalog, clients, or bills…"
+          aria-label="Ask EcomHub AI Assistant"
+          [value]="query()"
+          (input)="onQueryInput($event)"
+        />
+        <button
+          type="submit"
+          class="btn btn-ecom-primary d-inline-flex align-items-center gap-2 px-3"
+          [disabled]="!query().trim() || loadService.isLoading()"
+        >
+          <i class="bi bi-send-fill" aria-hidden="true"></i>
+          <span class="d-none d-sm-inline">Ask</span>
+        </button>
+      </form>
+
+      <!-- Quick Suggestions -->
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <span class="small text-muted fw-semibold me-1">Try:</span>
+        @for (item of suggestions; track item) {
+          <button
+            type="button"
+            class="suggestion-chip"
+            (click)="useSuggestion(item)"
+            [disabled]="loadService.isLoading()"
+          >
+            {{ item }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Response Area -->
+    <div class="bot-response-section px-4 py-4">
+      @if (lastPrompt()) {
+        <div class="user-prompt-banner d-flex align-items-center gap-2 mb-3">
+          <span class="prompt-tag">You</span>
+          <span class="fw-medium text-dark">{{ lastPrompt() }}</span>
+        </div>
+      }
+
+      @if (loadService.isLoading()) {
+        <div class="thinking-pill d-inline-flex align-items-center gap-2 mb-3" role="status" aria-live="polite">
+          <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
+          <span>Consulting microservices via MCP &amp; generating response…</span>
+        </div>
+      }
+
+      @if (response$ | async; as resp) {
+        @if (resp.type === 'Response' && resp.content) {
+          <div class="response-surface">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-robot text-primary" aria-hidden="true"></i>
+                <span class="small fw-bold text-uppercase text-muted">Assistant Response</span>
+              </div>
+              <span class="small text-muted">Session: <code>{{ sessionId() }}</code></span>
+            </div>
+            <div class="ecom-markdown table-responsive">
+              <markdown [data]="resp.content" />
+            </div>
+          </div>
+        } @else if (resp.type === 'Error') {
+          <div class="ecom-error-alert d-flex align-items-start gap-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill fs-5" aria-hidden="true"></i>
+            <div>
+              <h2 class="h6 fw-bold mb-1">Assistant Request Failed</h2>
+              <p class="small mb-0">{{ resp.content }}</p>
+            </div>
+          </div>
+        }
+      } @else if (!loadService.isLoading()) {
+        <div class="empty-state text-center py-4">
+          <i class="bi bi-bag-check empty-icon d-block mb-2" aria-hidden="true"></i>
+          <p class="mb-1 fw-semibold text-dark">Ready to assist with your e-commerce microservices</p>
+          <p class="mb-0 text-muted small">
+            Pick a suggested question above or type your own prompt to query or create records via MCP.
+          </p>
+        </div>
+      }
+    </div>
+  </div>
+</section>
