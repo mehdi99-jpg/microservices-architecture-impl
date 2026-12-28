@@ -5,17 +5,28 @@ import jakarta.annotation.PreDestroy;
 import net.mhyndi.ecombot.agents.EcomAIAgent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.content.Media;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.MimeTypeUtils;
 import org.telegram.telegrambots.client.okhttp.OkHttpTelegramClient;
 import org.telegram.telegrambots.longpolling.TelegramBotsLongPollingApplication;
 import org.telegram.telegrambots.longpolling.util.LongPollingSingleThreadUpdateConsumer;
 import org.telegram.telegrambots.meta.api.methods.ActionType;
+import org.telegram.telegrambots.meta.api.methods.GetFile;
 import org.telegram.telegrambots.meta.api.methods.send.SendChatAction;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.objects.File;
 import org.telegram.telegrambots.meta.api.objects.Update;
+import org.telegram.telegrambots.meta.api.objects.photo.PhotoSize;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Component
 public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
@@ -65,11 +76,36 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
         try {
             if (!telegramRequest.hasMessage()) return;
             String messageText = telegramRequest.getMessage().getText();
-            if (messageText == null || messageText.isBlank()) return;
-
             Long chatId = telegramRequest.getMessage().getChatId();
+            List<PhotoSize> photos = telegramRequest.getMessage().getPhoto();
+            List<Media> mediaList = new ArrayList<>();
+            String caption = null;
+
+            if (photos != null && !photos.isEmpty()) {
+                caption = telegramRequest.getMessage().getCaption();
+                if (caption == null) caption = "What do you see in this image?";
+
+                PhotoSize highestResPhoto = photos.get(photos.size() - 1);
+                String fileId = highestResPhoto.getFileId();
+                GetFile getFile = GetFile.builder().fileId(fileId).build();
+                File file = telegramClient.execute(getFile);
+                String fileUrl = file.getFileUrl(telegramBotToken);
+                mediaList.add(Media.builder()
+                        .mimeType(MimeTypeUtils.IMAGE_JPEG)
+                        .data(new UrlResource(fileUrl))
+                        .build());
+            }
+
+            String query = messageText != null ? messageText : caption;
+            if (query == null || query.isBlank()) return;
+
+            UserMessage userMessage = UserMessage.builder()
+                    .text(query)
+                    .media(mediaList)
+                    .build();
+
             sendTypingAction(chatId);
-            String answer = aiAgent.chat(messageText, "telegram-" + chatId);
+            String answer = aiAgent.chat(new Prompt(userMessage), "telegram-" + chatId);
             if (answer == null || answer.isBlank()) return;
 
             sendTextMessage(chatId, answer);
