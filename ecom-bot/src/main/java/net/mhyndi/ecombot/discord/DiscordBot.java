@@ -4,9 +4,12 @@ import com.zgamelogic.discord.annotations.DiscordController;
 import com.zgamelogic.discord.annotations.DiscordMapping;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.mhyndi.ecombot.agents.EcomAIAgent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @DiscordController
 public class DiscordBot {
+    private static final Logger log = LoggerFactory.getLogger(DiscordBot.class);
     private static final int DISCORD_MAX_LENGTH = 2000;
 
     private final EcomAIAgent ecomAIAgent;
@@ -16,16 +19,38 @@ public class DiscordBot {
     }
 
     @DiscordMapping
-    private void perform(MessageReceivedEvent event) {
+    public void perform(MessageReceivedEvent event) {
         if (event.getAuthor().isBot()) return;
+
         String query = event.getMessage().getContentRaw();
-        if (query == null || query.isBlank()) return;
+        log.info("Discord message from {} in #{}: '{}'",
+                event.getAuthor().getName(), event.getChannel().getName(), query);
 
-        event.getChannel().sendTyping().queue();
-        String response = ecomAIAgent.chat(query, "discord-" + event.getChannel().getId());
-        if (response == null || response.isBlank()) return;
+        if (query == null || query.isBlank()) {
+            log.warn("Received blank Discord message content (check that Message Content Intent is enabled in Discord Developer Portal).");
+            return;
+        }
 
-        sendChunked(event, response);
+        try {
+            event.getChannel().sendTyping().queue(
+                    null,
+                    err -> log.warn("Could not send Discord typing indicator: {}", err.getMessage())
+            );
+        } catch (Exception e) {
+            log.warn("Could not trigger Discord typing indicator: {}", e.getMessage());
+        }
+
+        try {
+            String response = ecomAIAgent.chat(query, "discord-" + event.getChannel().getId());
+            if (response == null || response.isBlank()) {
+                log.warn("EcomAIAgent returned an empty response for Discord query: '{}'", query);
+                return;
+            }
+            log.info("Sending Discord reply ({} chars) to #{}", response.length(), event.getChannel().getName());
+            sendChunked(event, response);
+        } catch (Exception e) {
+            log.error("Error processing Discord message", e);
+        }
     }
 
     private void sendChunked(MessageReceivedEvent event, String text) {
@@ -38,7 +63,9 @@ public class DiscordBot {
                     end = lastNewline;
                 }
             }
-            event.getChannel().sendMessage(text.substring(start, end)).queue();
+            event.getChannel()
+                    .sendMessage(text.substring(start, end))
+                    .queue(null, err -> log.error("Failed to send Discord message: {}", err.getMessage()));
             start = (end < text.length() && text.charAt(end) == '\n') ? end + 1 : end;
         }
     }
