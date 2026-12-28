@@ -219,10 +219,10 @@ Pre-built HTTP test requests for every service (including Config refresh, Resili
 
 ## Verification Snapshots
 
-All **44** verification screenshots are stored in [`snapshots/`](snapshots/) and embedded in each respective microservice README. Below are the end-to-end architecture highlights:
+All **45** verification screenshots are stored in [`snapshots/`](snapshots/) and embedded in each respective microservice README. Below are the end-to-end architecture highlights:
 
 ### 1. Service Discovery — Eureka Dashboard (`8761`)
-![Eureka Dashboard All Microservices](./snapshots/32-discovery-service-eureka-all-microservices.png)
+![Eureka Dashboard All Microservices Including ECOM-BOT](./snapshots/45-discovery-service-eureka-all-microservices-with-ecom-bot.png)
 
 ### 2. Domain Microservices — Customers (`8081`) & Inventory (`8082`)
 ![Customer H2 Table](./snapshots/01-customer-service-h2-console-table.png)
@@ -258,4 +258,4 @@ All **44** verification screenshots are stored in [`snapshots/`](snapshots/) and
 | :---: |
 | ![Telegram Formatted Aligned Tables](./snapshots/44-ecom-bot-telegram-formatted-tables.jpg) |
 
-> For the complete per-service screenshot galleries (all 44 snapshots), see each microservice's dedicated README linked in the [Microservices Directory](#microservices-directory) above.
+> For the complete per-service screenshot galleries (all 45 snapshots), see each microservice's dedicated README linked in the [Microservices Directory](#microservices-directory) above.

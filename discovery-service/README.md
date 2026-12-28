@@ -50,9 +50,11 @@ cd discovery-service
 
 ## Snapshots
 
-### Eureka Dashboard — Registered Microservices (`UP`)
-*(With `ecom-bot` running on port `8084`, `ECOM-BOT` also registers alongside these 5 core services.)*
-![Eureka Dashboard All Microservices](../snapshots/32-discovery-service-eureka-all-microservices.png)
+### Eureka Dashboard — All Registered Microservices Including `ECOM-BOT` (`UP`)
+![Eureka Dashboard All Microservices Including ECOM-BOT](../snapshots/45-discovery-service-eureka-all-microservices-with-ecom-bot.png)
+
+### Eureka Dashboard — Core 5 Microservices (`UP`, Prior to `ecom-bot`)
+![Eureka Dashboard Core Microservices](../snapshots/32-discovery-service-eureka-all-microservices.png)
 
 ### Eureka Dashboard — Initial Registration (`customer-service`, `inventory-service`, `gateway-service`)
 ![Eureka Dashboard Initial](../snapshots/13-discovery-service-eureka-dashboard.png)
