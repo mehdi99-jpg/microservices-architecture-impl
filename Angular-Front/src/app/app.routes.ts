@@ -6,4 +6,8 @@ export const routes: Routes = [
     path: 'products',
     loadComponent: () => import('./products/products').then((m) => m.Products),
   },
+  {
+    path: 'add-product',
+    loadComponent: () => import('./add-product/add-product').then((m) => m.AddProduct),
+  },
 ];

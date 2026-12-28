@@ -1,0 +1,104 @@
+<section class="ecom-page">
+  <div class="ecom-glass-card form-card mx-auto">
+    <div class="form-card-header d-flex justify-content-between align-items-center gap-3 px-4 py-3">
+      <div class="d-flex align-items-center gap-3">
+        <span class="ecom-kpi-icon ecom-kpi-icon--indigo">
+          <i class="bi bi-box-seam-fill" aria-hidden="true"></i>
+        </span>
+        <div>
+          <h1 class="h5 mb-0 fw-bold text-dark">Add Product</h1>
+          <p class="mb-0 text-muted small">Register a new item in <code>inventory-service</code></p>
+        </div>
+      </div>
+
+      <a routerLink="/products" class="btn btn-ecom-ghost d-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Back</span>
+      </a>
+    </div>
+
+    <div class="p-4">
+      @if (errorMessage()) {
+        <div class="ecom-error-alert d-flex align-items-center gap-2 mb-4" role="alert">
+          <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+          <span class="small">{{ errorMessage() }}</span>
+        </div>
+      }
+
+      <form (submit)="onSubmit($event)" novalidate>
+        <div class="mb-3">
+          <label for="productName" class="form-label ecom-form-label">Product Name</label>
+          <input
+            id="productName"
+            type="text"
+            class="form-control ecom-input"
+            [formField]="productForm.name"
+            placeholder="e.g. Ultrawide Monitor 34&quot;"
+          />
+          @if (productForm.name().touched() && productForm.name().invalid()) {
+            <ul class="list-unstyled ecom-field-error mb-0">
+              @for (error of productForm.name().errors(); track error) {
+                <li>
+                  <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <label for="productPrice" class="form-label ecom-form-label">Unit Price (EUR)</label>
+            <input
+              id="productPrice"
+              type="number"
+              step="0.01"
+              class="form-control ecom-input"
+              [formField]="productForm.price"
+              placeholder="e.g. 1450"
+            />
+            @if (productForm.price().touched() && productForm.price().invalid()) {
+              <ul class="list-unstyled ecom-field-error mb-0">
+                @for (error of productForm.price().errors(); track error) {
+                  <li>
+                    <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+
+          <div class="col-sm-6">
+            <label for="productQuantity" class="form-label ecom-form-label">Stock Quantity</label>
+            <input
+              id="productQuantity"
+              type="number"
+              step="1"
+              class="form-control ecom-input"
+              [formField]="productForm.quantity"
+              placeholder="e.g. 10"
+            />
+            @if (productForm.quantity().touched() && productForm.quantity().invalid()) {
+              <ul class="list-unstyled ecom-field-error mb-0">
+                @for (error of productForm.quantity().errors(); track error) {
+                  <li>
+                    <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn-ecom-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2"
+          [disabled]="productForm().invalid() || loadService.isLoading()"
+        >
+          <i class="bi bi-check2-circle" aria-hidden="true"></i>
+          <span>{{ loadService.isLoading() ? 'Saving…' : 'Save Product' }}</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
