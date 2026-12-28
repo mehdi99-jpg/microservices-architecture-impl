@@ -39,7 +39,7 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
     private TelegramBotsLongPollingApplication botsApplication;
 
     public TelegramBot(EcomAIAgent aiAgent,
-                       @Value("${telegram.bot.token:}") String telegramBotToken) {
+                       @Value("${ecom.telegram.token:}") String telegramBotToken) {
         this.aiAgent = aiAgent;
         this.telegramBotToken = telegramBotToken;
     }
@@ -98,6 +98,8 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
 
             String query = messageText != null ? messageText : caption;
             if (query == null || query.isBlank()) return;
+
+            log.info("Telegram message from chatId={}: '{}'", chatId, query);
 
             UserMessage userMessage = UserMessage.builder()
                     .text(query)
