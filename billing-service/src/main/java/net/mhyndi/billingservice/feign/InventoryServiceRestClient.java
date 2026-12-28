@@ -13,6 +13,7 @@ public interface InventoryServiceRestClient {
     Product getProduct(@PathVariable Long id);
 
     default Product getDefaultProduct(Long id, Exception exception) {
+        exception.printStackTrace();
         return Product.builder()
                 .id(id)
                 .name("Default Product")

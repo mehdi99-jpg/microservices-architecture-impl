@@ -13,6 +13,7 @@ public interface CustomerServiceRestClient {
     Customer findCustomerById(@PathVariable Long id);
 
     default Customer getDefaultCustomer(Long id, Exception exception) {
+        exception.printStackTrace();
         return Customer.builder()
                 .id(id)
                 .name("Default Customer")
