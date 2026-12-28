@@ -4,7 +4,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.Transient;
 import lombok.*;
+import net.mhyndi.billingservice.model.Customer;
 
 import java.util.Date;
 import java.util.List;
@@ -18,4 +20,6 @@ public class Bill {
     private long customerId;
     @OneToMany(mappedBy = "bill")
     private List<ProductItem> productItems;
+    @Transient
+    private Customer customer;
 }
