@@ -3,6 +3,7 @@ package net.mhyndi.ecombot.telegram;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import net.mhyndi.ecombot.agents.EcomAIAgent;
+import net.mhyndi.ecombot.formatting.ResponseFormatter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -110,7 +111,7 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
             String answer = aiAgent.chat(new Prompt(userMessage), "telegram-" + chatId);
             if (answer == null || answer.isBlank()) return;
 
-            sendTextMessage(chatId, answer);
+            sendFormattedMessage(chatId, answer);
         } catch (Exception e) {
             log.error("Error processing Telegram update", e);
         }
@@ -126,6 +127,24 @@ public class TelegramBot implements LongPollingSingleThreadUpdateConsumer {
         } catch (TelegramApiException e) {
             log.debug("Could not send typing action", e);
         }
+    }
+
+    private void sendFormattedMessage(Long chatId, String rawAnswer) {
+        String html = ResponseFormatter.formatForTelegramHtml(rawAnswer);
+        if (html.length() <= TELEGRAM_MAX_LENGTH) {
+            SendMessage message = SendMessage.builder()
+                    .chatId(chatId)
+                    .text(html)
+                    .parseMode("HTML")
+                    .build();
+            try {
+                telegramClient.execute(message);
+                return;
+            } catch (TelegramApiException e) {
+                log.warn("Telegram HTML formatting failed for chatId={}, falling back to plain text: {}", chatId, e.getMessage());
+            }
+        }
+        sendTextMessage(chatId, rawAnswer);
     }
 
     private void sendTextMessage(Long chatId, String text) {

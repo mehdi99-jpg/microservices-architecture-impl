@@ -4,6 +4,7 @@ import com.zgamelogic.discord.annotations.DiscordController;
 import com.zgamelogic.discord.annotations.DiscordMapping;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.mhyndi.ecombot.agents.EcomAIAgent;
+import net.mhyndi.ecombot.formatting.ResponseFormatter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,8 +47,9 @@ public class DiscordBot {
                 log.warn("EcomAIAgent returned an empty response for Discord query: '{}'", query);
                 return;
             }
-            log.info("Sending Discord reply ({} chars) to #{}", response.length(), event.getChannel().getName());
-            sendChunked(event, response);
+            String formatted = ResponseFormatter.formatForDiscord(response);
+            log.info("Sending Discord reply ({} chars) to #{}", formatted.length(), event.getChannel().getName());
+            sendChunked(event, formatted);
         } catch (Exception e) {
             log.error("Error processing Discord message", e);
         }
