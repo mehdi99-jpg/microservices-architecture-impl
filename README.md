@@ -143,10 +143,10 @@ You can run pre-built HTTP test requests directly inside IntelliJ IDEA using [`r
 
 ## Verification Snapshots
 
-All 31 verification screenshots are stored in [`snapshots/`](snapshots/) and embedded in each respective microservice README. Below are the end-to-end architecture highlights:
+All 32 verification screenshots are stored in [`snapshots/`](snapshots/) and embedded in each respective microservice README. Below are the end-to-end architecture highlights:
 
-### 1. Service Discovery — Eureka Dashboard (`8761`)
-![Eureka Dashboard](./snapshots/13-discovery-service-eureka-dashboard.png)
+### 1. Service Discovery — Eureka Dashboard (`8761`) — All Microservices UP
+![Eureka Dashboard All Microservices](./snapshots/32-discovery-service-eureka-all-microservices.png)
 
 ### 2. Domain Microservices — Customers (`8081`) & Inventory (`8082`)
 ![Customer H2 Table](./snapshots/01-customer-service-h2-console-table.png)
@@ -166,4 +166,4 @@ All 31 verification screenshots are stored in [`snapshots/`](snapshots/) and emb
 ![Customer Service /testConfig2 Record](./snapshots/30-customer-service-test-config2-record.png)
 ![Customer Service /testConfig1 After Refresh](./snapshots/31-customer-service-test-config1-after-refresh.png)
 
-> For the complete per-service screenshot galleries (all 31 snapshots), see each microservice's dedicated README linked in the [Microservices Directory](#microservices-directory) above.
+> For the complete per-service screenshot galleries (all 32 snapshots), see each microservice's dedicated README linked in the [Microservices Directory](#microservices-directory) above.

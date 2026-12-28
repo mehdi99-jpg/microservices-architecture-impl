@@ -50,5 +50,8 @@ cd discovery-service
 
 ## Snapshots
 
-### Eureka Dashboard — Registered Microservices
-![Eureka Dashboard](../snapshots/13-discovery-service-eureka-dashboard.png)
+### Eureka Dashboard — All 5 Microservices Registered & UP
+![Eureka Dashboard All Microservices](../snapshots/32-discovery-service-eureka-all-microservices.png)
+
+### Eureka Dashboard — Initial Registration (`customer-service`, `inventory-service`, `gateway-service`)
+![Eureka Dashboard Initial](../snapshots/13-discovery-service-eureka-dashboard.png)
