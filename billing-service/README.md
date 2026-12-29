@@ -24,8 +24,8 @@
 - **OpenFeign Clients + Resilience4J:**
   - [`CustomerServiceRestClient.java`](src/main/java/net/mhyndi/billingservice/feign/CustomerServiceRestClient.java) — Calls `customer-service` (`GET /customers/{id}`) with `@CircuitBreaker` (fallback: `Default Customer`), `@Retry`, `@RateLimiter`, and `@Bulkhead`.
   - [`InventoryServiceRestClient.java`](src/main/java/net/mhyndi/billingservice/feign/InventoryServiceRestClient.java) — Calls `inventory-service` (`GET /products/{id}`) with `@CircuitBreaker` (fallback: `Default Product`), `@Retry`, `@RateLimiter`, and `@Bulkhead`.
-- **Web Controller:**
-  - [`BillRestController.java`](src/main/java/net/mhyndi/billingservice/web/BillRestController.java) — Exposes `GET /api/bills/{id}`, delegating directly to `BillingService`.
+- **Web Controller & DTO:**
+  - [`BillRestController.java`](src/main/java/net/mhyndi/billingservice/web/BillRestController.java) & [`CreateBillRequest.java`](src/main/java/net/mhyndi/billingservice/web/CreateBillRequest.java) — Expose `GET /api/bills`, `GET /api/bills/{id}`, `GET /api/bills/customer/{customerId}`, and `POST /api/bills`, delegating directly to `BillingService`.
 - **Data Seeding:**
   - [`BillingServiceApplication.java`](src/main/java/net/mhyndi/billingservice/BillingServiceApplication.java) — Enabled with `@EnableFeignClients`; seeds bills for customers `1..3` with product items `1..3` (prices rounded to 2 decimal places).
 
@@ -50,7 +50,10 @@ Configured centrally in [`ecom-ms-config-repo/billing-service.properties`](https
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `http://localhost:8083/api/bills/{id}` | Full hydrated bill (local DB + OpenFeign Customer & Products) |
+| `GET` | `http://localhost:8083/api/bills` | List all enriched bills (local DB + OpenFeign Customer & Products) |
+| `GET` | `http://localhost:8083/api/bills/{id}` | Full hydrated bill by ID (local DB + OpenFeign Customer & Products) |
+| `GET` | `http://localhost:8083/api/bills/customer/{customerId}` | All enriched bills belonging to a specific customer |
+| `POST` | `http://localhost:8083/api/bills` | Create a new bill (`{ "customerId", "productId", "quantity" }`) |
 | `POST` | `http://localhost:8083/mcp` | Spring AI **MCP Streamable HTTP Server** endpoint (`spring.ai.mcp.server.protocol=streamable`) |
 | `GET` | `http://localhost:8083/bills` | Raw Spring Data REST bills |
 | `GET` | `http://localhost:8083/productItems` | Raw Spring Data REST product items |

@@ -21,7 +21,7 @@
 ## Configuration & Key Files
 
 - [`GatewayServiceApplication.java`](src/main/java/net/mhyndi/gatewayservice/GatewayServiceApplication.java) — Active `DiscoveryClientRouteDefinitionLocator` bean (with commented `RouteLocator` reference).
-- [`src/main/resources/application.properties`](src/main/resources/application.properties) — Port `8888`, `spring.cloud.discovery.enabled=true`, Reactor Netty HTTP client timeouts (`connect-timeout=10000`, `response-timeout=120s`, `pool.max-idle-time=15s`) tuned for local Ollama LLM inference routed to `ecom-bot`, Actuator exposure, colored logs.
+- [`src/main/resources/application.properties`](src/main/resources/application.properties) — Port `8888`, `spring.cloud.discovery.enabled=true`, global WebFlux CORS configuration allowing `http://localhost:4200` (`GET,POST,PUT,DELETE,OPTIONS`) for `Angular-Front`, Reactor Netty HTTP client timeouts (`connect-timeout=10000`, `response-timeout=120s`, `pool.max-idle-time=15s`) tuned for local Ollama LLM inference routed to `ecom-bot`, Actuator exposure, colored logs.
 - [`src/main/resources/application.yml`](src/main/resources/application.yml) — Preserved static YAML route configuration reference (commented out while dynamic routing is active).
 
 ---
@@ -30,7 +30,9 @@
 
 - **Customers:** `GET http://localhost:8888/CUSTOMER-SERVICE/customers`
 - **Products:** `GET http://localhost:8888/INVENTORY-SERVICE/products`
+- **All Bills (Aggregated):** `GET http://localhost:8888/BILLING-SERVICE/api/bills`
 - **Full Bill (Aggregated):** `GET http://localhost:8888/BILLING-SERVICE/api/bills/1`
+- **Create Bill:** `POST http://localhost:8888/BILLING-SERVICE/api/bills`
 - **AI Agent (Blocking):** `GET http://localhost:8888/ECOM-BOT/chat?query=Give%20me%20all%20customers`
 - **AI Agent (Streaming):** `GET http://localhost:8888/ECOM-BOT/chatStream?query=List%20all%20products`
 - **Actuator Routes:** `GET http://localhost:8888/actuator/gateway/routes`
