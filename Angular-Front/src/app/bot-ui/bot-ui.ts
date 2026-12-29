@@ -1,133 +1,205 @@
-import { AsyncPipe } from '@angular/common';
 import {
-  HttpClient,
-  HttpDownloadProgressEvent,
-  HttpEventType,
-  HttpParams,
-} from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { MarkdownComponent } from 'ngx-markdown';
-import { catchError, filter, map, Observable, of } from 'rxjs';
-import { GATEWAY_BASE_URL } from '../model/api.model';
-import { LoadingService } from '../services/loading.service';
-
-export interface BotStreamEvent {
-  type: 'Sent' | 'Response' | 'Error' | 'Other';
-  content?: string;
-}
+import { BotSessionService, ChatMessage } from '../services/bot-session.service';
+import { ToastService } from '../services/toast.service';
 
 @Component({
   selector: 'app-bot-ui',
-  imports: [AsyncPipe, MarkdownComponent],
+  imports: [MarkdownComponent],
   templateUrl: './bot-ui.html',
   styleUrl: './bot-ui.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BotUi {
-  private readonly http = inject(HttpClient);
-  public readonly loadService = inject(LoadingService);
+  public readonly session = inject(BotSessionService);
+  private readonly toast = inject(ToastService);
+
+  private readonly transcriptRef = viewChild<ElementRef<HTMLElement>>('transcript');
+  private readonly promptInputRef = viewChild<ElementRef<HTMLTextAreaElement>>('promptInput');
 
   public readonly query = signal<string>('');
-  public readonly lastPrompt = signal<string>('');
-  public readonly sessionId = signal<string>(this.createSessionId());
-  public response$?: Observable<BotStreamEvent>;
+  public readonly showCapabilities = signal<boolean>(false);
+  public readonly composerHint = signal<string | null>(null);
+  public readonly copiedMessageId = signal<number | null>(null);
+
+  private userScrolledUp = false;
+
+  public readonly sessionId = this.session.sessionId;
+  public readonly messages = this.session.messages;
+  public readonly isStreaming = this.session.isStreaming;
+  public readonly connectionState = this.session.connectionState;
+  public readonly liveAnnouncement = this.session.liveAnnouncement;
+  public readonly pendingWritePrompt = this.session.pendingWritePrompt;
+
+  public readonly canReset = computed(
+    () => this.messages().length > 0 || this.query().trim().length > 0,
+  );
 
   public readonly suggestions: readonly string[] = [
     'List all products in the inventory',
     'Show all registered customers',
-    "Find Mehdi's customer id and show all of his bills",
-    'Which product is the most expensive and how many are in stock?',
+    'Which products are low on stock?',
+    'Show the most expensive product and its stock',
   ];
 
+  constructor() {
+    effect(() => {
+      // Trigger auto-scroll whenever messages array or latest streamed content updates
+      const list = this.messages();
+      const latestContentLen = list.length > 0 ? list[list.length - 1].content.length : 0;
+      if (list.length > 0 && latestContentLen >= 0 && !this.userScrolledUp) {
+        queueMicrotask(() => this.scrollToBottom());
+      }
+    });
+  }
+
+  public onTranscriptScroll(): void {
+    const el = this.transcriptRef()?.nativeElement;
+    if (!el) {
+      return;
+    }
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    this.userScrolledUp = distanceFromBottom > 48;
+  }
+
   public onQueryInput(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.query.set(input.value);
+    const textarea = event.target as HTMLTextAreaElement;
+    this.query.set(textarea.value);
+    this.composerHint.set(null);
+    this.autoResizeTextarea(textarea);
+  }
+
+  public onComposerKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      if (this.isStreaming()) {
+        this.composerHint.set('Wait for the current reply to finish or click Stop first.');
+        return;
+      }
+      this.askAgentStream();
+    }
+  }
+
+  public toggleCapabilities(): void {
+    this.showCapabilities.update((open) => !open);
   }
 
   public useSuggestion(prompt: string): void {
-    this.query.set(prompt);
-    this.askAgentStream();
-  }
-
-  public resetSession(): void {
-    this.sessionId.set(this.createSessionId());
-    this.lastPrompt.set('');
-    this.query.set('');
-    this.response$ = undefined;
-  }
-
-  public askAgent(): void {
-    const prompt = this.query().trim();
-    if (!prompt) {
+    if (this.isStreaming()) {
       return;
     }
-
-    this.lastPrompt.set(prompt);
-    const params = new HttpParams().set('query', prompt).set('sessionId', this.sessionId());
-
-    this.response$ = this.http
-      .get(`${GATEWAY_BASE_URL}/ECOM-BOT/chat`, {
-        params,
-        responseType: 'text',
-      })
-      .pipe(
-        map((content): BotStreamEvent => ({ type: 'Response', content })),
-        catchError((err: { message?: string }) =>
-          of<BotStreamEvent>({
-            type: 'Error',
-            content:
-              err?.message ||
-              'Unable to reach E-Commerce AI Assistant. Make sure ecom-bot, gateway-service, and Ollama are running.',
-          }),
-        ),
-      );
+    this.userScrolledUp = false;
+    this.composerHint.set(null);
+    this.session.requestSend(prompt, true);
   }
 
   public askAgentStream(): void {
+    if (this.isStreaming()) {
+      this.composerHint.set('Wait for the current reply to finish or click Stop first.');
+      return;
+    }
     const prompt = this.query().trim();
     if (!prompt) {
       return;
     }
+    this.composerHint.set(null);
+    this.userScrolledUp = false;
 
-    this.lastPrompt.set(prompt);
-    const params = new HttpParams().set('query', prompt).set('sessionId', this.sessionId());
-
-    this.response$ = this.http
-      .get(`${GATEWAY_BASE_URL}/ECOM-BOT/chatStream`, {
-        params,
-        responseType: 'text',
-        observe: 'events',
-        reportProgress: true,
-      })
-      .pipe(
-        map((event): BotStreamEvent => {
-          switch (event.type) {
-            case HttpEventType.Sent:
-              return { type: 'Sent' };
-            case HttpEventType.DownloadProgress:
-              return {
-                type: 'Response',
-                content: (event as HttpDownloadProgressEvent).partialText ?? '',
-              };
-            case HttpEventType.Response:
-              return { type: 'Response', content: event.body ?? '' };
-            default:
-              return { type: 'Other' };
-          }
-        }),
-        filter((event) => event.type !== 'Other'),
-        catchError((err: { message?: string }) =>
-          of<BotStreamEvent>({
-            type: 'Error',
-            content:
-              err?.message ||
-              'Unable to reach E-Commerce AI Assistant. Make sure ecom-bot, gateway-service, and Ollama are running.',
-          }),
-        ),
-      );
+    const sentImmediately = this.session.requestSend(prompt, false);
+    if (sentImmediately) {
+      this.clearComposer();
+    }
   }
 
-  private createSessionId(): string {
-    return `angular-web-${Math.random().toString(36).slice(2, 10)}`;
+  public confirmPendingWrite(): void {
+    this.userScrolledUp = false;
+    this.session.confirmPendingWrite();
+    this.clearComposer();
+  }
+
+  public cancelPendingWrite(): void {
+    this.session.cancelPendingWrite();
+    this.promptInputRef()?.nativeElement.focus();
+  }
+
+  public stopStreaming(): void {
+    this.session.stopStreaming();
+  }
+
+  public retryMessage(message: ChatMessage): void {
+    this.userScrolledUp = false;
+    this.session.retryMessage(message);
+  }
+
+  public resetSession(): void {
+    if (!this.canReset()) {
+      return;
+    }
+    const hadMessages = this.messages().length > 0;
+    const previous = hadMessages ? this.session.captureSnapshot() : null;
+
+    this.session.resetSession();
+    this.clearComposer();
+    this.composerHint.set(null);
+    this.userScrolledUp = false;
+
+    if (previous) {
+      this.toast.info(
+        'Started a new conversation.',
+        {
+          label: 'Undo',
+          callback: () => this.session.restoreSnapshot(previous),
+        },
+        6000,
+      );
+    }
+  }
+
+  public async copyResponse(message: ChatMessage): Promise<void> {
+    if (!message.content) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(message.content);
+      this.copiedMessageId.set(message.id);
+      setTimeout(() => {
+        if (this.copiedMessageId() === message.id) {
+          this.copiedMessageId.set(null);
+        }
+      }, 2000);
+    } catch {
+      this.toast.warning('Could not access clipboard in this browser.');
+    }
+  }
+
+  private clearComposer(): void {
+    this.query.set('');
+    const el = this.promptInputRef()?.nativeElement;
+    if (el) {
+      el.value = '';
+      el.style.height = 'auto';
+    }
+  }
+
+  private autoResizeTextarea(textarea: HTMLTextAreaElement): void {
+    textarea.style.height = 'auto';
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 132)}px`;
+  }
+
+  private scrollToBottom(): void {
+    const el = this.transcriptRef()?.nativeElement;
+    if (!el) {
+      return;
+    }
+    el.scrollTop = el.scrollHeight;
   }
 }

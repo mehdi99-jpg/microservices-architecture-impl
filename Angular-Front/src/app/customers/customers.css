@@ -1,8 +1,3 @@
-.customers-toolbar {
-  border-bottom: 1px solid var(--ecom-border);
-  background: rgba(255, 255, 255, 0.55);
-}
-
 .customers-search-wrap {
   position: relative;
   min-width: 250px;
@@ -23,4 +18,32 @@
   padding-top: 0.45rem;
   padding-bottom: 0.45rem;
   font-size: 0.86rem;
+}
+
+.customers-mobile-sort {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  font-size: 0.86rem;
+}
+
+.customers-table .col-id {
+  width: 72px;
+}
+
+.customers-table .col-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  .customers-controls,
+  .customers-search-wrap {
+    width: 100%;
+    min-width: 100%;
+  }
+
+  .customers-search-input,
+  .customers-mobile-sort {
+    min-height: 44px;
+  }
 }

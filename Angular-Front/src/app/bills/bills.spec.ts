@@ -21,7 +21,7 @@ describe('Bills', () => {
     httpMock.verify();
   });
 
-  it('should render enriched bills and compute line/invoice totals', async () => {
+  it('should render enriched invoices, compute totals, and flag fallback details cleanly', async () => {
     const fixture = TestBed.createComponent(Bills);
     fixture.detectChanges();
 
@@ -40,6 +40,13 @@ describe('Bills', () => {
             price: 1200,
             product: { id: 2, name: 'Printer', price: 1200, quantity: 10 },
           },
+          {
+            id: 11,
+            productId: 9,
+            quantity: 1,
+            price: 500,
+            product: { id: 9, name: 'Default Product', price: 0, quantity: 0 },
+          },
         ],
       },
     ]);
@@ -48,13 +55,16 @@ describe('Bills', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Bill #1');
+    expect(compiled.textContent).toContain('Invoice #1');
     expect(compiled.textContent).toContain('Mehdi');
     expect(compiled.textContent).toContain('Printer');
-    expect(compiled.textContent).toContain('3,600.00');
+    expect(compiled.textContent).toContain('Product #9');
+    expect(compiled.textContent).toContain('Details unavailable');
+    expect(compiled.textContent).toContain("Some customer or product names couldn't be loaded");
+    expect(compiled.textContent).toContain('4,100.00');
   });
 
-  it('should show error alert when BILLING-SERVICE is unavailable', async () => {
+  it('should show plain-language error alert without raw URLs when loading fails', async () => {
     const fixture = TestBed.createComponent(Bills);
     fixture.detectChanges();
 
@@ -65,6 +75,7 @@ describe('Bills', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Could not reach Billing Service');
+    expect(compiled.textContent).toContain("Couldn't load invoices");
+    expect(compiled.textContent).not.toContain('localhost:8888');
   });
 });

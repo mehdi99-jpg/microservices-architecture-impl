@@ -1,104 +1,140 @@
-<section class="ecom-page">
-  <div class="ecom-glass-card form-card mx-auto">
-    <div class="form-card-header d-flex justify-content-between align-items-center gap-3 px-4 py-3">
-      <div class="d-flex align-items-center gap-3">
+<section>
+  <div class="form-card mx-auto">
+    <a routerLink="/products" class="ecom-breadcrumb">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i>
+      <span>Back to Products</span>
+    </a>
+
+    <div class="ecom-glass-card">
+      <div class="form-card-header d-flex align-items-center gap-3 px-4 py-3">
         <span class="ecom-kpi-icon ecom-kpi-icon--indigo">
           <i class="bi bi-box-seam-fill" aria-hidden="true"></i>
         </span>
         <div>
           <h1 class="h5 mb-0 fw-bold text-dark">Add Product</h1>
-          <p class="mb-0 text-muted small">Register a new item in <code>inventory-service</code></p>
+          <p class="mb-0 text-muted small">
+            Add an item to your catalog. <span class="ecom-required-mark" aria-hidden="true">*</span> Required fields.
+          </p>
         </div>
       </div>
 
-      <a routerLink="/products" class="btn btn-ecom-ghost d-inline-flex align-items-center gap-1">
-        <i class="bi bi-arrow-left" aria-hidden="true"></i>
-        <span>Back</span>
-      </a>
-    </div>
+      <div class="p-4">
+        @if (errorMessage()) {
+          <div class="ecom-error-alert d-flex align-items-center gap-2 mb-4" role="alert">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span class="small">{{ errorMessage() }}</span>
+          </div>
+        }
 
-    <div class="p-4">
-      @if (errorMessage()) {
-        <div class="ecom-error-alert d-flex align-items-center gap-2 mb-4" role="alert">
-          <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-          <span class="small">{{ errorMessage() }}</span>
-        </div>
-      }
+        <form (submit)="onSubmit($event)" novalidate>
+          <div class="mb-3">
+            <label for="productName" class="form-label ecom-form-label">
+              Product Name<span class="ecom-required-mark" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="productName"
+              type="text"
+              aria-required="true"
+              class="form-control ecom-input"
+              [formField]="productForm.name"
+              [attr.aria-invalid]="showFieldError(productForm.name)"
+              [attr.aria-describedby]="showFieldError(productForm.name) ? 'productNameError' : null"
+              placeholder="e.g. Ultrawide Monitor 34&quot;"
+            />
+            @if (showFieldError(productForm.name)) {
+              <ul id="productNameError" class="list-unstyled ecom-field-error mb-0" role="alert">
+                @for (error of productForm.name().errors(); track error) {
+                  <li>{{ error.message }}</li>
+                }
+              </ul>
+            }
+          </div>
 
-      <form (submit)="onSubmit($event)" novalidate>
-        <div class="mb-3">
-          <label for="productName" class="form-label ecom-form-label">Product Name</label>
-          <input
-            id="productName"
-            type="text"
-            class="form-control ecom-input"
-            [formField]="productForm.name"
-            placeholder="e.g. Ultrawide Monitor 34&quot;"
-          />
-          @if (productForm.name().touched() && productForm.name().invalid()) {
-            <ul class="list-unstyled ecom-field-error mb-0">
-              @for (error of productForm.name().errors(); track error) {
-                <li>
-                  <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
-                </li>
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6">
+              <label for="productPrice" class="form-label ecom-form-label">
+                Unit Price ({{ currencyCode }})<span class="ecom-required-mark" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="productPrice"
+                type="text"
+                inputmode="decimal"
+                aria-required="true"
+                class="form-control ecom-input"
+                [formField]="productForm.price"
+                [attr.aria-invalid]="showFieldError(productForm.price)"
+                [attr.aria-describedby]="
+                  showFieldError(productForm.price) ? 'productPriceError' : 'productPriceHint'
+                "
+                placeholder="e.g. 1450.00"
+              />
+              @if (showFieldError(productForm.price)) {
+                <ul id="productPriceError" class="list-unstyled ecom-field-error mb-0" role="alert">
+                  @for (error of productForm.price().errors(); track error) {
+                    <li>{{ error.message }}</li>
+                  }
+                </ul>
+              } @else {
+                <div id="productPriceHint" class="ecom-field-hint">
+                  Accepts dot or comma decimals (max 2 decimal places).
+                </div>
               }
-            </ul>
-          }
-        </div>
+            </div>
 
-        <div class="row g-3 mb-4">
-          <div class="col-sm-6">
-            <label for="productPrice" class="form-label ecom-form-label">Unit Price (EUR)</label>
-            <input
-              id="productPrice"
-              type="number"
-              step="0.01"
-              class="form-control ecom-input"
-              [formField]="productForm.price"
-              placeholder="e.g. 1450"
-            />
-            @if (productForm.price().touched() && productForm.price().invalid()) {
-              <ul class="list-unstyled ecom-field-error mb-0">
-                @for (error of productForm.price().errors(); track error) {
-                  <li>
-                    <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
-                  </li>
-                }
-              </ul>
-            }
+            <div class="col-sm-6">
+              <label for="productQuantity" class="form-label ecom-form-label">
+                Stock Quantity<span class="ecom-required-mark" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="productQuantity"
+                type="text"
+                inputmode="numeric"
+                aria-required="true"
+                class="form-control ecom-input"
+                [formField]="productForm.quantity"
+                [attr.aria-invalid]="showFieldError(productForm.quantity)"
+                [attr.aria-describedby]="
+                  showFieldError(productForm.quantity)
+                    ? 'productQuantityError'
+                    : 'productQuantityHint'
+                "
+                placeholder="e.g. 25"
+              />
+              @if (showFieldError(productForm.quantity)) {
+                <ul
+                  id="productQuantityError"
+                  class="list-unstyled ecom-field-error mb-0"
+                  role="alert"
+                >
+                  @for (error of productForm.quantity().errors(); track error) {
+                    <li>{{ error.message }}</li>
+                  }
+                </ul>
+              } @else {
+                <div id="productQuantityHint" class="ecom-field-hint">
+                  Enter 0 for out-of-stock items. Low-stock alert appears under 10 units.
+                </div>
+              }
+            </div>
           </div>
 
-          <div class="col-sm-6">
-            <label for="productQuantity" class="form-label ecom-form-label">Stock Quantity</label>
-            <input
-              id="productQuantity"
-              type="number"
-              step="1"
-              class="form-control ecom-input"
-              [formField]="productForm.quantity"
-              placeholder="e.g. 10"
-            />
-            @if (productForm.quantity().touched() && productForm.quantity().invalid()) {
-              <ul class="list-unstyled ecom-field-error mb-0">
-                @for (error of productForm.quantity().errors(); track error) {
-                  <li>
-                    <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
-                  </li>
-                }
-              </ul>
+          <div class="d-flex flex-wrap justify-content-end gap-2 ecom-form-actions">
+            @if (isSubmitting()) {
+              <button type="button" class="btn btn-ecom-ghost" disabled>Cancel</button>
+            } @else {
+              <a routerLink="/products" class="btn btn-ecom-ghost text-center">Cancel</a>
             }
+            <button
+              type="submit"
+              class="btn btn-ecom-primary d-inline-flex align-items-center justify-content-center gap-2"
+              [disabled]="isSubmitting()"
+            >
+              <i class="bi bi-check2-circle" aria-hidden="true"></i>
+              <span>{{ isSubmitting() ? 'Saving…' : 'Save Product' }}</span>
+            </button>
           </div>
-        </div>
-
-        <button
-          type="submit"
-          class="btn btn-ecom-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2"
-          [disabled]="productForm().invalid() || loadService.isLoading()"
-        >
-          <i class="bi bi-check2-circle" aria-hidden="true"></i>
-          <span>{{ loadService.isLoading() ? 'Saving…' : 'Save Product' }}</span>
-        </button>
-      </form>
+        </form>
+      </div>
     </div>
   </div>
 </section>

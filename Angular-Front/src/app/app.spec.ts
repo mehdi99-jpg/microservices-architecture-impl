@@ -16,14 +16,20 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render the EcomHub AI brand and navigation links', async () => {
+  it('should render the EcomHub brand, navigation links, and auto-close mobile nav', async () => {
     const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.brand-text')?.textContent).toContain('EcomHub AI');
+    expect(compiled.querySelector('.brand-text')?.textContent).toContain('EcomHub');
     expect(compiled.textContent).toContain('Products');
     expect(compiled.textContent).toContain('Customers');
-    expect(compiled.textContent).toContain('Bills');
-    expect(compiled.textContent).toContain('AI Assistant');
+    expect(compiled.textContent).toContain('Invoices');
+    expect(compiled.textContent).toContain('Store Assistant');
+
+    app.toggleMobileNav();
+    expect(app.mobileNavOpen()).toBe(true);
+    app.closeMobileNav();
+    expect(app.mobileNavOpen()).toBe(false);
   });
 });

@@ -1,8 +1,3 @@
-.products-toolbar {
-  border-bottom: 1px solid var(--ecom-border);
-  background: rgba(255, 255, 255, 0.55);
-}
-
 .products-search-wrap {
   position: relative;
   min-width: 240px;
@@ -25,6 +20,77 @@
   font-size: 0.86rem;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+.products-mobile-sort {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  font-size: 0.86rem;
+}
+
+.products-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--ecom-border-strong);
+  background: var(--ecom-surface);
+  color: var(--ecom-ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.products-filter-pill:hover {
+  border-color: #94a3b8;
+  background: var(--ecom-surface-subtle);
+}
+
+.products-filter-pill--active {
+  background: var(--ecom-amber-soft);
+  border-color: #f59e0b;
+  color: var(--ecom-amber-ink);
+}
+
+.products-table {
+  table-layout: fixed;
+}
+
+.products-table .col-id {
+  width: 76px;
+}
+
+.products-table .col-price {
+  width: 170px;
+}
+
+.products-table .col-qty {
+  width: 96px;
+}
+
+.products-table .col-status {
+  width: 148px;
+}
+
+.products-table .col-actions {
+  width: 176px;
+}
+
+.products-action-btn {
+  min-width: 96px;
+  justify-content: center;
+}
+
+@media (max-width: 767.98px) {
+  .products-controls,
+  .products-search-wrap {
+    width: 100%;
+    min-width: 100%;
+  }
+
+  .products-filter-pill,
+  .products-search-input,
+  .products-mobile-sort {
+    min-height: 44px;
+  }
 }

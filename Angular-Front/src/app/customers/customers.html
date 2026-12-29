@@ -1,25 +1,35 @@
-<section class="ecom-page">
+<section>
   <!-- Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
-      <h1 class="ecom-page-title mb-1">Customers Directory</h1>
+      <h1 class="ecom-page-title mb-1">Customers</h1>
       <p class="ecom-page-subtitle mb-0">
-        Registered e-commerce clients served by <code>customer-service</code> via API Gateway.
+        Manage customer contacts, view their invoices, and issue new bills.
       </p>
     </div>
 
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      @if (customers().length > 0) {
+        <button
+          type="button"
+          class="btn btn-ecom-ghost d-inline-flex align-items-center gap-2"
+          (click)="exportCsv()"
+        >
+          <i class="bi bi-download" aria-hidden="true"></i>
+          <span>Export CSV</span>
+        </button>
+      }
       <button
         type="button"
         class="btn btn-ecom-ghost d-inline-flex align-items-center gap-2"
         (click)="refresh()"
-        [disabled]="loadService.isLoading()"
+        [disabled]="isInitialLoading() || isRefreshing()"
       >
-        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-        <span>Refresh</span>
+        <i class="bi bi-arrow-clockwise" [class.ecom-spin]="isRefreshing()" aria-hidden="true"></i>
+        <span>{{ isRefreshing() ? 'Refreshing…' : 'Refresh' }}</span>
       </button>
       <a
-        routerLink="/add-customer"
+        routerLink="/customers/new"
         class="btn btn-ecom-primary d-inline-flex align-items-center gap-2"
       >
         <i class="bi bi-person-plus" aria-hidden="true"></i>
@@ -28,133 +38,397 @@
     </div>
   </div>
 
-  @if (loadService.isLoading()) {
-    <div class="ecom-glass-card ecom-state-box" role="status" aria-live="polite">
-      <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
-      <p class="fw-semibold text-dark mb-1">Loading customers…</p>
-      <p class="small text-muted mb-0">Fetching live directory from Gateway :8888</p>
+  @if (isInitialLoading()) {
+    <div class="ecom-kpi-grid ecom-kpi-grid--2 mb-4" role="status" aria-live="polite" aria-label="Loading customers">
+      @for (slot of [1, 2]; track slot) {
+        <div class="ecom-kpi-card">
+          <div class="ecom-skeleton mb-2" style="height: 12px; width: 100px"></div>
+          <div class="ecom-skeleton" style="height: 24px; width: 80px"></div>
+        </div>
+      }
     </div>
-  }
+    <div class="ecom-glass-card p-4">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="ecom-skeleton mb-3" style="height: 20px; width: 100%"></div>
+      }
+    </div>
+  } @else if (errorMessage() && customers().length === 0) {
+    <div class="ecom-glass-card p-4" role="alert">
+      <div class="ecom-error-alert d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-start gap-3">
+          <i class="bi bi-exclamation-octagon-fill fs-5" aria-hidden="true"></i>
+          <div>
+            <h2 class="h6 fw-bold mb-1">Couldn't load customers</h2>
+            <p class="small mb-0">{{ errorMessage() }}</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ecom-ghost" (click)="refresh()">
+          <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Try again
+        </button>
+      </div>
+    </div>
+  } @else {
+    @if (errorMessage()) {
+      <div class="ecom-error-alert d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" role="alert">
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+          <span class="small">{{ errorMessage() }}</span>
+        </div>
+        <button type="button" class="btn btn-ecom-ghost btn-sm" (click)="refresh()">Try again</button>
+      </div>
+    }
 
-  @if (customers$ | async; as state) {
-    @switch (state.status) {
-      @case (RequestStatus.SUCCESS) {
-        @if (state.customers; as customers) {
-          <!-- KPI Row -->
-          <div class="row g-3 mb-4">
-            <div class="col-md-6">
-              <div class="ecom-kpi-card d-flex align-items-center gap-3">
-                <span class="ecom-kpi-icon ecom-kpi-icon--indigo">
-                  <i class="bi bi-people-fill" aria-hidden="true"></i>
-                </span>
-                <div>
-                  <div class="ecom-kpi-label">Registered Customers</div>
-                  <div class="ecom-kpi-value">{{ customers.length }}</div>
-                </div>
-              </div>
-            </div>
+    @let filtered = visibleCustomers();
 
-            <div class="col-md-6">
-              <div class="ecom-kpi-card d-flex align-items-center gap-3">
-                <span class="ecom-kpi-icon ecom-kpi-icon--teal">
-                  <i class="bi bi-envelope-check" aria-hidden="true"></i>
-                </span>
-                <div>
-                  <div class="ecom-kpi-label">Unique Email Domains</div>
-                  <div class="ecom-kpi-value">{{ distinctDomains(customers) }}</div>
-                </div>
-              </div>
-            </div>
+    <!-- Summary Strip (parity with Products & Invoices) -->
+    <div class="ecom-kpi-grid ecom-kpi-grid--2 mb-4">
+      <div class="ecom-kpi-card d-flex align-items-center gap-3">
+        <span class="ecom-kpi-icon ecom-kpi-icon--indigo">
+          <i class="bi bi-people" aria-hidden="true"></i>
+        </span>
+        <div class="min-w-0">
+          <div class="ecom-kpi-label">Registered Customers</div>
+          <div class="ecom-kpi-value">{{ totalElements() }}</div>
+        </div>
+      </div>
+
+      <div class="ecom-kpi-card d-flex align-items-center gap-3">
+        <span class="ecom-kpi-icon ecom-kpi-icon--teal">
+          <i class="bi bi-funnel" aria-hidden="true"></i>
+        </span>
+        <div class="min-w-0">
+          <div class="ecom-kpi-label">{{ hasActiveSearch() ? 'Matching Search' : 'Visible on Page' }}</div>
+          <div class="ecom-kpi-value">{{ filtered.length }}</div>
+          @if (totalPages() > 1) {
+            <div class="ecom-kpi-scope">Page {{ currentPage() + 1 }} of {{ totalPages() }}</div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="ecom-glass-card">
+      <div class="ecom-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2">
+          <h2 class="h6 fw-bold text-dark mb-0">Directory</h2>
+          <span class="ecom-id-pill" aria-live="polite" aria-atomic="true">
+            {{ filtered.length === 1 ? '1 customer' : filtered.length + ' customers' }}
+          </span>
+          @if (hasActiveSearch()) {
+            <button type="button" class="btn-ecom-link-action" (click)="clearSearch()">Reset</button>
+          }
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 customers-controls">
+          <div class="d-md-none d-flex align-items-center gap-2 w-100">
+            <label for="customersMobileSort" class="small text-muted fw-semibold text-nowrap mb-0">
+              Sort
+            </label>
+            <select
+              id="customersMobileSort"
+              class="form-select ecom-select customers-mobile-sort flex-grow-1"
+              [value]="mobileSortValue()"
+              (change)="onMobileSortChange($event)"
+            >
+              <option value="id:asc">ID (Low → High)</option>
+              <option value="name:asc">Name (A → Z)</option>
+              <option value="name:desc">Name (Z → A)</option>
+              <option value="email:asc">Email (A → Z)</option>
+            </select>
           </div>
 
-          <!-- Table Card -->
-          <div class="ecom-glass-card">
-            <div class="customers-toolbar d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3">
-              <div class="d-flex align-items-center gap-2">
-                <span class="fw-bold text-dark">All Customers</span>
-                <span class="ecom-id-pill">{{ filterCustomers(customers).length }} clients</span>
-              </div>
+          <div class="customers-search-wrap">
+            <i class="bi bi-search customers-search-icon" aria-hidden="true"></i>
+            <input
+              #searchInput
+              type="search"
+              class="form-control ecom-input customers-search-input"
+              placeholder="Search name, email, or ID… (/)"
+              aria-label="Search customers by name, email, or ID"
+              [value]="searchTerm()"
+              (input)="onSearch($event)"
+            />
+          </div>
+        </div>
+      </div>
 
-              <div class="customers-search-wrap">
-                <i class="bi bi-search customers-search-icon" aria-hidden="true"></i>
-                <input
-                  type="search"
-                  class="form-control ecom-input customers-search-input"
-                  placeholder="Filter by name, email, or ID…"
-                  aria-label="Filter customers by name, email, or ID"
-                  [value]="searchTerm()"
-                  (input)="onSearch($event)"
-                />
+      @if (filtered.length > 0) {
+        <!-- Desktop Table -->
+        <div class="table-responsive d-none d-md-block">
+          <table class="table ecom-table customers-table align-middle">
+            <thead>
+              <tr>
+                <th scope="col" class="col-id" [attr.aria-sort]="ariaSort('id')">
+                  <button
+                    type="button"
+                    class="ecom-sort-btn"
+                    [class.ecom-sort-btn--active]="sortKey() === 'id'"
+                    (click)="toggleSort('id')"
+                  >
+                    <span>ID</span>
+                    <i
+                      class="bi"
+                      [class.bi-arrow-up]="sortKey() === 'id' && sortDirection() === 'asc'"
+                      [class.bi-arrow-down]="sortKey() === 'id' && sortDirection() === 'desc'"
+                      [class.bi-arrow-down-up]="sortKey() !== 'id'"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSort('name')">
+                  <button
+                    type="button"
+                    class="ecom-sort-btn"
+                    [class.ecom-sort-btn--active]="sortKey() === 'name'"
+                    (click)="toggleSort('name')"
+                  >
+                    <span>Customer</span>
+                    <i
+                      class="bi"
+                      [class.bi-arrow-up]="sortKey() === 'name' && sortDirection() === 'asc'"
+                      [class.bi-arrow-down]="sortKey() === 'name' && sortDirection() === 'desc'"
+                      [class.bi-arrow-down-up]="sortKey() !== 'name'"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </th>
+                <th scope="col" [attr.aria-sort]="ariaSort('email')">
+                  <button
+                    type="button"
+                    class="ecom-sort-btn"
+                    [class.ecom-sort-btn--active]="sortKey() === 'email'"
+                    (click)="toggleSort('email')"
+                  >
+                    <span>Email Address</span>
+                    <i
+                      class="bi"
+                      [class.bi-arrow-up]="sortKey() === 'email' && sortDirection() === 'asc'"
+                      [class.bi-arrow-down]="sortKey() === 'email' && sortDirection() === 'desc'"
+                      [class.bi-arrow-down-up]="sortKey() !== 'email'"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </th>
+                <th scope="col" class="text-end col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (customer of filtered; track customer.id ?? customer.email) {
+                <tr>
+                  <td><span class="ecom-id-text">#{{ customer.id }}</span></td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="ecom-avatar" aria-hidden="true">{{ initials(customer.name) }}</span>
+                      <span class="fw-semibold text-dark text-break">{{ customer.name }}</span>
+                    </div>
+                  </td>
+                  <td class="text-muted text-break">{{ customer.email }}</td>
+                  <td class="text-end text-nowrap">
+                    <div class="d-inline-flex align-items-center gap-2">
+                      <a
+                        class="btn btn-ecom-soft btn-sm"
+                        [routerLink]="['/bills/new']"
+                        [queryParams]="{ customerId: customer.id }"
+                        [attr.aria-label]="'Create invoice for ' + customer.name"
+                      >
+                        New Invoice
+                      </a>
+                      <a
+                        class="btn btn-ecom-ghost btn-sm"
+                        [routerLink]="['/bills']"
+                        [queryParams]="{ customerId: customer.id }"
+                        [attr.aria-label]="'View invoices for ' + customer.name"
+                      >
+                        Invoices
+                      </a>
+                      <button
+                        type="button"
+                        class="btn btn-ecom-ghost btn-sm"
+                        [attr.aria-label]="'Edit customer ' + customer.name"
+                        (click)="openEditDialog(customer)"
+                      >
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ecom-danger-ghost btn-sm"
+                        [attr.aria-label]="'Delete customer ' + customer.name"
+                        [disabled]="deletingId() === customer.id"
+                        (click)="deleteCustomer(customer)"
+                      >
+                        <i class="bi bi-trash3" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Stacked Customer Cards -->
+        <div class="ecom-mobile-list d-md-none">
+          @for (customer of filtered; track customer.id ?? customer.email) {
+            <div class="ecom-mobile-item">
+              <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="ecom-avatar" aria-hidden="true">{{ initials(customer.name) }}</span>
+                <div class="min-w-0 flex-grow-1">
+                  <div class="d-flex align-items-baseline gap-2">
+                    <span class="fw-semibold text-dark text-break">{{ customer.name }}</span>
+                    <span class="ecom-id-text">#{{ customer.id }}</span>
+                  </div>
+                  <div class="small text-muted text-break">{{ customer.email }}</div>
+                </div>
+              </div>
+              <div class="d-flex flex-wrap gap-2 mt-2 pt-1">
+                <a
+                  class="btn btn-ecom-soft btn-sm flex-fill"
+                  [routerLink]="['/bills/new']"
+                  [queryParams]="{ customerId: customer.id }"
+                  [attr.aria-label]="'Create invoice for ' + customer.name"
+                >
+                  New Invoice
+                </a>
+                <a
+                  class="btn btn-ecom-ghost btn-sm flex-fill"
+                  [routerLink]="['/bills']"
+                  [queryParams]="{ customerId: customer.id }"
+                  [attr.aria-label]="'View invoices for ' + customer.name"
+                >
+                  Invoices
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-ecom-ghost btn-sm"
+                  [attr.aria-label]="'Edit customer ' + customer.name"
+                  (click)="openEditDialog(customer)"
+                >
+                  <i class="bi bi-pencil" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ecom-danger-ghost btn-sm"
+                  [attr.aria-label]="'Delete customer ' + customer.name"
+                  [disabled]="deletingId() === customer.id"
+                  (click)="deleteCustomer(customer)"
+                >
+                  <i class="bi bi-trash3" aria-hidden="true"></i>
+                </button>
               </div>
             </div>
-
-            @let filtered = filterCustomers(customers);
-            @if (filtered.length > 0) {
-              <div class="table-responsive">
-                <table class="table ecom-table align-middle">
-                  <thead>
-                    <tr>
-                      <th scope="col">ID</th>
-                      <th scope="col">Customer</th>
-                      <th scope="col">Email Address</th>
-                      <th scope="col" class="text-end">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (customer of filtered; track customer.id ?? customer.email) {
-                      <tr>
-                        <td>
-                          <span class="ecom-id-pill">#{{ customer.id }}</span>
-                        </td>
-                        <td>
-                          <div class="d-flex align-items-center gap-2">
-                            <span class="ecom-avatar">{{ initials(customer.name) }}</span>
-                            <span class="fw-semibold text-dark">{{ customer.name }}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <span class="text-muted">
-                            <i class="bi bi-envelope me-1" aria-hidden="true"></i>{{ customer.email }}
-                          </span>
-                        </td>
-                        <td class="text-end">
-                          <span class="ecom-badge-stock ecom-badge-stock--ok">
-                            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-                            <span>Active</span>
-                          </span>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            } @else {
-              <div class="ecom-state-box">
-                <i class="bi bi-person-x fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
-                <p class="fw-semibold text-dark mb-1">No matching customers found</p>
-                <p class="small text-muted mb-0">Try another filter or register a new customer.</p>
-              </div>
-            }
-          </div>
-        }
+          }
+        </div>
+      } @else {
+        <div class="ecom-state-box">
+          <i class="bi bi-person-x fs-2 text-muted d-block mb-2" aria-hidden="true"></i>
+          @if (hasActiveSearch()) {
+            <p class="fw-semibold text-dark mb-1">No matching customers found</p>
+            <p class="small text-muted mb-3">Try a different search term or clear your search.</p>
+            <button type="button" class="btn btn-ecom-ghost" (click)="clearSearch()">
+              Clear search
+            </button>
+          } @else {
+            <p class="fw-semibold text-dark mb-1">No customers registered yet</p>
+            <p class="small text-muted mb-3">Add your first customer to start issuing invoices.</p>
+            <a routerLink="/customers/new" class="btn btn-ecom-primary">Add Customer</a>
+          }
+        </div>
       }
 
-      @case (RequestStatus.ERROR) {
-        <div class="ecom-glass-card p-4" role="alert">
-          <div class="ecom-error-alert d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div class="d-flex align-items-start gap-3">
-              <i class="bi bi-exclamation-octagon-fill fs-4" aria-hidden="true"></i>
-              <div>
-                <h2 class="h6 fw-bold mb-1">Could not reach Customer Service</h2>
-                <p class="small mb-0">{{ state.errorMessage }}</p>
-              </div>
-            </div>
-            <button type="button" class="btn btn-ecom-ghost" (click)="refresh()">
-              <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Retry
+      @if (totalPages() > 1) {
+        <div class="ecom-pagination d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span class="small text-muted tabular-nums">
+            Page {{ currentPage() + 1 }} of {{ totalPages() }} · {{ totalElements() }} total customers
+          </span>
+          <div class="d-flex gap-2">
+            <button
+              type="button"
+              class="btn btn-ecom-ghost btn-sm"
+              [disabled]="currentPage() === 0 || isRefreshing()"
+              (click)="goToPage(currentPage() - 1)"
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              class="btn btn-ecom-ghost btn-sm"
+              [disabled]="currentPage() + 1 >= totalPages() || isRefreshing()"
+              (click)="goToPage(currentPage() + 1)"
+            >
+              Next
             </button>
           </div>
         </div>
       }
-    }
+    </div>
+  }
+
+  <!-- Edit Customer Modal -->
+  @if (editingCustomer(); as target) {
+    <div class="ecom-dialog-backdrop" (click)="closeEditDialog()">
+      <div
+        class="ecom-dialog-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="editCustomerTitle"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="ecom-dialog-header">
+          <h2 id="editCustomerTitle" class="h6 fw-bold text-dark mb-0">
+            Edit Customer #{{ target.id }}
+          </h2>
+          <p class="small text-muted mb-0">Update contact name or email address.</p>
+        </div>
+
+        <form (submit)="saveEdit($event)" novalidate>
+          <div class="ecom-dialog-body">
+            @if (editError()) {
+              <div class="ecom-error-alert d-flex align-items-center gap-2 mb-3" role="alert">
+                <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                <span class="small">{{ editError() }}</span>
+              </div>
+            }
+
+            <div class="mb-3">
+              <label for="editCustomerName" class="form-label ecom-form-label">Full Name</label>
+              <input
+                id="editCustomerName"
+                type="text"
+                maxlength="120"
+                class="form-control ecom-input"
+                [value]="editName()"
+                (input)="editName.set($any($event.target).value)"
+              />
+            </div>
+
+            <div>
+              <label for="editCustomerEmail" class="form-label ecom-form-label">Email Address</label>
+              <input
+                id="editCustomerEmail"
+                type="email"
+                maxlength="254"
+                class="form-control ecom-input"
+                [value]="editEmail()"
+                (input)="editEmail.set($any($event.target).value)"
+                (blur)="editEmail.set(editEmail().trim())"
+              />
+            </div>
+          </div>
+
+          <div class="ecom-dialog-footer">
+            <button
+              type="button"
+              class="btn btn-ecom-ghost"
+              [disabled]="isSavingEdit()"
+              (click)="closeEditDialog()"
+            >
+              Cancel
+            </button>
+            <button type="submit" class="btn btn-ecom-primary" [disabled]="isSavingEdit()">
+              {{ isSavingEdit() ? 'Saving…' : 'Save Changes' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   }
 </section>

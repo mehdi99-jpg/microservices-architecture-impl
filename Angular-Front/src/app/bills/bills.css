@@ -20,18 +20,103 @@
   font-size: 0.86rem;
 }
 
+.bills-sort-select {
+  width: auto;
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+  font-size: 0.86rem;
+}
+
 .bill-header {
-  background: rgba(248, 250, 252, 0.72);
+  background: var(--ecom-surface-subtle);
   border-bottom: 1px solid var(--ecom-border);
+  padding: 0.85rem 1.25rem;
+}
+
+.bill-expand-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--ecom-border-strong);
+  background: var(--ecom-surface);
+  color: var(--ecom-ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.bill-expand-btn:hover {
+  background: var(--ecom-indigo-soft);
+  color: var(--ecom-primary);
+  border-color: #c7d2fe;
 }
 
 .bill-grand-total {
-  font-size: 1.25rem;
-  font-weight: 800;
+  font-size: 1.18rem;
+  font-weight: 700;
   color: var(--ecom-primary);
   letter-spacing: -0.02em;
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+.bill-total-block {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.bill-items-table {
+  table-layout: fixed;
+}
+
+.bill-col-product {
+  width: 48%;
+}
+
+.bill-col-price {
+  width: 18%;
+}
+
+.bill-col-qty {
+  width: 12%;
+}
+
+.bill-col-subtotal {
+  width: 22%;
+}
+
+@media (max-width: 767.98px) {
+  .bill-expand-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .bill-total-block {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    text-align: left;
+  }
+
+  .bills-controls,
+  .bills-sort-group,
+  .bills-search-wrap,
+  .bills-sort-select {
+    width: 100%;
+    min-width: 100%;
+  }
+
+  .bills-sort-select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .bills-search-input,
+  .bills-sort-select {
+    min-height: 44px;
+  }
 }

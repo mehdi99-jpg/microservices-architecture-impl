@@ -1,37 +1,49 @@
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<div class="visually-hidden" aria-live="polite" aria-atomic="true">
+  {{ routeAnnouncement() }}
+</div>
+
 <nav class="navbar navbar-expand-lg ecom-navbar sticky-top" aria-label="Main navigation">
   <div class="container">
     <!-- Brand -->
-    <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none" routerLink="/">
+    <a
+      class="navbar-brand d-flex align-items-center gap-2 text-decoration-none"
+      routerLink="/products"
+      (click)="closeMobileNav()"
+    >
       <span class="brand-badge d-inline-flex align-items-center justify-content-center">
         <i class="bi bi-bag-check-fill" aria-hidden="true"></i>
       </span>
       <span class="d-flex flex-column lh-1">
-        <span class="brand-text">EcomHub <span class="brand-accent">AI</span></span>
+        <span class="brand-text">EcomHub</span>
         <span class="brand-sub">Commerce Portal</span>
       </span>
     </a>
 
     <!-- Mobile toggle -->
     <button
-      class="navbar-toggler border-0 shadow-none"
+      #navToggler
+      class="navbar-toggler ecom-toggler"
       type="button"
-      data-bs-toggle="collapse"
-      data-bs-target="#ecomNavbar"
       aria-controls="ecomNavbar"
-      aria-expanded="false"
+      [attr.aria-expanded]="mobileNavOpen()"
       aria-label="Toggle navigation"
+      (click)="toggleMobileNav()"
     >
       <span class="navbar-toggler-icon"></span>
     </button>
 
     <!-- Navigation links -->
-    <div class="collapse navbar-collapse" id="ecomNavbar">
+    <div class="collapse navbar-collapse" [class.show]="mobileNavOpen()" id="ecomNavbar">
       <ul class="navbar-nav mx-auto nav-pill-group gap-1 my-2 my-lg-0">
         <li class="nav-item">
           <a
             class="nav-link ecom-link d-inline-flex align-items-center gap-2"
             routerLink="/products"
             routerLinkActive="active"
+            [attr.aria-current]="isExactPath('/products') ? 'page' : null"
+            (click)="closeMobileNav()"
           >
             <i class="bi bi-box-seam" aria-hidden="true"></i>
             <span>Products</span>
@@ -42,6 +54,8 @@
             class="nav-link ecom-link d-inline-flex align-items-center gap-2"
             routerLink="/customers"
             routerLinkActive="active"
+            [attr.aria-current]="isExactPath('/customers') ? 'page' : null"
+            (click)="closeMobileNav()"
           >
             <i class="bi bi-people" aria-hidden="true"></i>
             <span>Customers</span>
@@ -52,45 +66,131 @@
             class="nav-link ecom-link d-inline-flex align-items-center gap-2"
             routerLink="/bills"
             routerLinkActive="active"
+            [attr.aria-current]="isExactPath('/bills') ? 'page' : null"
+            (click)="closeMobileNav()"
           >
             <i class="bi bi-receipt-cutoff" aria-hidden="true"></i>
-            <span>Bills</span>
+            <span>Invoices</span>
           </a>
         </li>
       </ul>
 
-      <!-- Right-side AI Assistant button -->
+      <!-- Right-side Store Assistant link -->
       <div class="d-flex align-items-center">
         <a
           class="btn ecom-ai-btn d-inline-flex align-items-center gap-2"
           routerLink="/bot"
           routerLinkActive="active"
+          [attr.aria-current]="isExactPath('/bot') ? 'page' : null"
+          (click)="closeMobileNav()"
         >
-          <span class="ai-dot" aria-hidden="true"></span>
           <i class="bi bi-stars" aria-hidden="true"></i>
-          <span>AI Assistant</span>
+          <span>Store Assistant</span>
         </a>
       </div>
     </div>
   </div>
 
   @if (loadService.isLoading()) {
-    <div class="ecom-top-loader" role="progressbar" aria-label="Loading data"></div>
+    <div class="ecom-top-loader" role="progressbar" aria-label="Loading"></div>
   }
 </nav>
 
 <div class="ecom-shell">
-  <main class="container ecom-main">
+  <main #mainContent id="main-content" class="container ecom-main" tabindex="-1">
     <router-outlet />
   </main>
 
   <footer class="ecom-footer">
     <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <span>
-        <i class="bi bi-shield-check me-1 text-success" aria-hidden="true"></i>
-        EcomHub AI Microservices Portal · Built by Hyndi Mehdi
-      </span>
-      <span>Spring Cloud Gateway · MCP · Ollama · Angular 21</span>
+      <span>EcomHub Commerce Portal</span>
+      <span>Built by Hyndi Mehdi</span>
     </div>
   </footer>
 </div>
+
+<!-- Polite Save & Undo Confirmation Toasts -->
+@if (toastService.toasts().length > 0) {
+  <div class="ecom-toast-region" aria-live="polite">
+    @for (toast of toastService.toasts(); track toast.id) {
+      <div
+        class="ecom-toast"
+        [class]="'ecom-toast ecom-toast--' + toast.tone"
+        role="status"
+        (mouseenter)="toastService.pause(toast.id)"
+        (mouseleave)="toastService.resume(toast.id)"
+        (focusin)="toastService.pause(toast.id)"
+        (focusout)="toastService.resume(toast.id)"
+      >
+        <i
+          class="bi"
+          [class.bi-check-circle-fill]="toast.tone === 'success'"
+          [class.bi-info-circle-fill]="toast.tone === 'info'"
+          [class.bi-exclamation-triangle-fill]="toast.tone === 'warning'"
+          aria-hidden="true"
+        ></i>
+        <span class="ecom-toast__text">{{ toast.text }}</span>
+        @if (toast.action; as action) {
+          <button
+            type="button"
+            class="ecom-toast__action"
+            (click)="toastService.triggerAction(toast)"
+          >
+            {{ action.label }}
+          </button>
+        }
+        <button
+          type="button"
+          class="ecom-toast__close"
+          aria-label="Dismiss notification"
+          (click)="toastService.dismiss(toast.id)"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+    }
+  </div>
+}
+
+<!-- Accessible In-App Confirmation Dialog -->
+@if (confirmDialog.activeDialog(); as dialog) {
+  <div
+    class="ecom-dialog-backdrop"
+    (click)="confirmDialog.resolve(false)"
+  >
+    <div
+      class="ecom-dialog-panel"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="ecomConfirmTitle"
+      aria-describedby="ecomConfirmMessage"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="ecom-dialog-header">
+        <h2 id="ecomConfirmTitle" class="h6 fw-bold text-dark mb-0">{{ dialog.title }}</h2>
+      </div>
+      <div class="ecom-dialog-body">
+        <p id="ecomConfirmMessage" class="small text-muted mb-0">{{ dialog.message }}</p>
+      </div>
+      <div class="ecom-dialog-footer">
+        <button
+          #dialogCancelBtn
+          type="button"
+          class="btn btn-ecom-ghost"
+          (click)="confirmDialog.resolve(false)"
+        >
+          {{ dialog.cancelLabel }}
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [class.btn-ecom-danger]="dialog.tone === 'danger'"
+          [class.btn-ecom-primary]="dialog.tone === 'primary'"
+          (click)="confirmDialog.resolve(true)"
+        >
+          {{ dialog.confirmLabel }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

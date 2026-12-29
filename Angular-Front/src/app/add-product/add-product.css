@@ -3,6 +3,6 @@
 }
 
 .form-card-header {
-  background: rgba(248, 250, 252, 0.72);
+  background: var(--ecom-surface-subtle);
   border-bottom: 1px solid var(--ecom-border);
 }

@@ -1,80 +1,100 @@
-<section class="ecom-page">
-  <div class="ecom-glass-card form-card mx-auto">
-    <div class="form-card-header d-flex justify-content-between align-items-center gap-3 px-4 py-3">
-      <div class="d-flex align-items-center gap-3">
+<section>
+  <div class="form-card mx-auto">
+    <a routerLink="/customers" class="ecom-breadcrumb">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i>
+      <span>Back to Customers</span>
+    </a>
+
+    <div class="ecom-glass-card">
+      <div class="form-card-header d-flex align-items-center gap-3 px-4 py-3">
         <span class="ecom-kpi-icon ecom-kpi-icon--teal">
           <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
         </span>
         <div>
-          <h1 class="h5 mb-0 fw-bold text-dark">Register Customer</h1>
-          <p class="mb-0 text-muted small">Create a new client in <code>customer-service</code></p>
+          <h1 class="h5 mb-0 fw-bold text-dark">Add Customer</h1>
+          <p class="mb-0 text-muted small">
+            Save a new customer contact. <span class="ecom-required-mark" aria-hidden="true">*</span> Required fields.
+          </p>
         </div>
       </div>
 
-      <a routerLink="/customers" class="btn btn-ecom-ghost d-inline-flex align-items-center gap-1">
-        <i class="bi bi-arrow-left" aria-hidden="true"></i>
-        <span>Back</span>
-      </a>
-    </div>
+      <div class="p-4">
+        @if (errorMessage()) {
+          <div class="ecom-error-alert d-flex align-items-center gap-2 mb-4" role="alert">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span class="small">{{ errorMessage() }}</span>
+          </div>
+        }
 
-    <div class="p-4">
-      @if (errorMessage()) {
-        <div class="ecom-error-alert d-flex align-items-center gap-2 mb-4" role="alert">
-          <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-          <span class="small">{{ errorMessage() }}</span>
-        </div>
-      }
+        <form (submit)="onSubmit($event)" novalidate>
+          <div class="mb-3">
+            <label for="customerName" class="form-label ecom-form-label">
+              Full Name<span class="ecom-required-mark" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="customerName"
+              type="text"
+              autocomplete="name"
+              aria-required="true"
+              class="form-control ecom-input"
+              [formField]="customerForm.name"
+              [attr.aria-invalid]="showFieldError(customerForm.name)"
+              [attr.aria-describedby]="showFieldError(customerForm.name) ? 'customerNameError' : null"
+              placeholder="e.g. Salma El Idrissi"
+            />
+            @if (showFieldError(customerForm.name)) {
+              <ul id="customerNameError" class="list-unstyled ecom-field-error mb-0" role="alert">
+                @for (error of customerForm.name().errors(); track error) {
+                  <li>{{ error.message }}</li>
+                }
+              </ul>
+            }
+          </div>
 
-      <form (submit)="onSubmit($event)" novalidate>
-        <div class="mb-3">
-          <label for="customerName" class="form-label ecom-form-label">Full Name</label>
-          <input
-            id="customerName"
-            type="text"
-            class="form-control ecom-input"
-            [formField]="customerForm.name"
-            placeholder="e.g. Salma El Idrissi"
-          />
-          @if (customerForm.name().touched() && customerForm.name().invalid()) {
-            <ul class="list-unstyled ecom-field-error mb-0">
-              @for (error of customerForm.name().errors(); track error) {
-                <li>
-                  <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
-                </li>
-              }
-            </ul>
-          }
-        </div>
+          <div class="mb-4">
+            <label for="customerEmail" class="form-label ecom-form-label">
+              Email Address<span class="ecom-required-mark" aria-hidden="true">*</span>
+            </label>
+            <input
+              id="customerEmail"
+              type="email"
+              autocomplete="email"
+              aria-required="true"
+              class="form-control ecom-input"
+              [formField]="customerForm.email"
+              (blur)="trimEmailOnBlur()"
+              [attr.aria-invalid]="showFieldError(customerForm.email)"
+              [attr.aria-describedby]="
+                showFieldError(customerForm.email) ? 'customerEmailError' : null
+              "
+              placeholder="e.g. salma@ecomhub.ma"
+            />
+            @if (showFieldError(customerForm.email)) {
+              <ul id="customerEmailError" class="list-unstyled ecom-field-error mb-0" role="alert">
+                @for (error of customerForm.email().errors(); track error) {
+                  <li>{{ error.message }}</li>
+                }
+              </ul>
+            }
+          </div>
 
-        <div class="mb-4">
-          <label for="customerEmail" class="form-label ecom-form-label">Email Address</label>
-          <input
-            id="customerEmail"
-            type="email"
-            class="form-control ecom-input"
-            [formField]="customerForm.email"
-            placeholder="e.g. salma@ecomhub.ma"
-          />
-          @if (customerForm.email().touched() && customerForm.email().invalid()) {
-            <ul class="list-unstyled ecom-field-error mb-0">
-              @for (error of customerForm.email().errors(); track error) {
-                <li>
-                  <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>{{ error.message }}
-                </li>
-              }
-            </ul>
-          }
-        </div>
-
-        <button
-          type="submit"
-          class="btn btn-ecom-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2"
-          [disabled]="customerForm().invalid() || loadService.isLoading()"
-        >
-          <i class="bi bi-check2-circle" aria-hidden="true"></i>
-          <span>{{ loadService.isLoading() ? 'Saving…' : 'Save Customer' }}</span>
-        </button>
-      </form>
+          <div class="d-flex flex-wrap justify-content-end gap-2 ecom-form-actions">
+            @if (isSubmitting()) {
+              <button type="button" class="btn btn-ecom-ghost" disabled>Cancel</button>
+            } @else {
+              <a routerLink="/customers" class="btn btn-ecom-ghost text-center">Cancel</a>
+            }
+            <button
+              type="submit"
+              class="btn btn-ecom-primary d-inline-flex align-items-center justify-content-center gap-2"
+              [disabled]="isSubmitting()"
+            >
+              <i class="bi bi-check2-circle" aria-hidden="true"></i>
+              <span>{{ isSubmitting() ? 'Saving…' : 'Save Customer' }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 </section>

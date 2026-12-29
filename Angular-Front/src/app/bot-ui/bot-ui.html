@@ -1,127 +1,305 @@
-<section class="ecom-page">
+<section>
+  <!-- Consistent Page-Level Header (matches Products, Customers, Invoices) -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 bot-page-head mx-auto">
+    <div>
+      <h1 class="ecom-page-title mb-1">Store Assistant</h1>
+      <p class="ecom-page-subtitle mb-0">
+        Ask questions across your catalog, customers, and invoices.
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+      <button
+        type="button"
+        class="btn btn-ecom-ghost d-inline-flex align-items-center gap-2"
+        [attr.aria-expanded]="showCapabilities()"
+        (click)="toggleCapabilities()"
+      >
+        <i class="bi bi-question-circle" aria-hidden="true"></i>
+        <span>What can it do?</span>
+      </button>
+      <button
+        type="button"
+        class="btn btn-ecom-ghost d-inline-flex align-items-center gap-2"
+        [disabled]="!canReset()"
+        (click)="resetSession()"
+      >
+        <i class="bi bi-plus-circle" aria-hidden="true"></i>
+        <span>New Chat</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Dedicated polite status announcer for discrete assistant state changes -->
+  <div class="visually-hidden" aria-live="polite" aria-atomic="true">
+    {{ liveAnnouncement() }}
+  </div>
+
+  @if (showCapabilities()) {
+    <div class="ecom-glass-card bot-workspace mx-auto mb-3 p-3 p-sm-4">
+      <div class="row g-3 small">
+        <div class="col-md-6">
+          <div class="fw-bold text-dark mb-1">
+            <i class="bi bi-search ecom-accent-icon me-1" aria-hidden="true"></i>Read-only lookups
+          </div>
+          <p class="text-muted mb-0">
+            List products, check low-stock thresholds, search customers by name or ID, and summarize invoices.
+          </p>
+        </div>
+        <div class="col-md-6">
+          <div class="fw-bold text-dark mb-1">
+            <i class="bi bi-shield-check ecom-accent-icon me-1" aria-hidden="true"></i>Store record changes
+          </div>
+          <p class="text-muted mb-0">
+            Prompts that create or update store records pause for your explicit confirmation before running.
+          </p>
+        </div>
+      </div>
+    </div>
+  }
+
   <div class="ecom-glass-card bot-workspace mx-auto">
-    <!-- Header -->
-    <div class="bot-header d-flex flex-wrap justify-content-between align-items-center gap-3 px-4 py-3">
-      <div class="d-flex align-items-center gap-3">
+    <!-- Compact Workspace Status Strip -->
+    <div class="bot-header d-flex justify-content-between align-items-center gap-2 px-3 px-sm-4 py-2">
+      <div class="d-flex align-items-center gap-2 min-w-0">
         <span class="bot-badge d-inline-flex align-items-center justify-content-center">
           <i class="bi bi-stars" aria-hidden="true"></i>
         </span>
-        <div>
-          <h1 class="h5 mb-0 fw-bold text-dark">EcomHub AI Assistant</h1>
-          <p class="mb-0 text-muted small">
-            Ask about products, customers, or invoices powered by Ollama <code>qwen2.5:7b</code> &amp;
-            live MCP tools
-          </p>
-        </div>
+        <span class="small fw-semibold text-dark text-truncate">Conversation</span>
+        @if (messages().length > 0) {
+          <span class="ecom-id-pill">
+            {{ messages().length === 1 ? '1 turn' : messages().length + ' messages' }}
+          </span>
+        }
       </div>
 
-      <div class="d-flex align-items-center gap-2">
-        <span class="status-pill d-inline-flex align-items-center gap-2">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span>Streaming · MCP Ready</span>
-        </span>
-        <button
-          type="button"
-          class="btn btn-ecom-ghost d-inline-flex align-items-center gap-1"
-          (click)="resetSession()"
-          [disabled]="loadService.isLoading()"
-          title="Start a fresh conversation memory session"
-        >
-          <i class="bi bi-plus-circle" aria-hidden="true"></i>
-          <span>New Chat</span>
-        </button>
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        @if (connectionState() === 'responding') {
+          <span class="status-pill status-pill--active d-inline-flex align-items-center gap-2" role="status">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span>Responding…</span>
+          </span>
+        } @else if (connectionState() === 'unavailable') {
+          <span class="status-pill status-pill--error d-inline-flex align-items-center gap-1" role="status">
+            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+            <span>Unavailable</span>
+          </span>
+        }
       </div>
     </div>
 
-    <!-- Prompt Input -->
-    <div class="bot-input-section px-4 py-4">
+    <!-- Conversation History (auto-scrolls, no aria-live chunk flood) -->
+    <div
+      #transcript
+      class="bot-transcript px-3 px-sm-4 py-4"
+      (scroll)="onTranscriptScroll()"
+    >
+      @if (messages().length === 0) {
+        <div class="empty-state text-center py-3">
+          <i class="bi bi-bag-check empty-icon d-block mb-2" aria-hidden="true"></i>
+          <p class="mb-1 fw-semibold text-dark">Ready to help manage your store</p>
+          <p class="mb-4 text-muted small bot-empty-copy">
+            Pick a starter question or type your own.
+          </p>
+
+          <div class="bot-suggestions-grid mx-auto">
+            @for (item of suggestions; track item) {
+              <button
+                type="button"
+                class="suggestion-chip"
+                (click)="useSuggestion(item)"
+                [disabled]="isStreaming()"
+              >
+                {{ item }}
+              </button>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="d-flex flex-column gap-3">
+          @for (msg of messages(); track msg.id) {
+            @if (msg.role === 'user') {
+              <div class="user-prompt-banner d-flex align-items-start gap-2">
+                <span class="prompt-tag">You</span>
+                <span class="fw-medium text-dark text-break">{{ msg.content }}</span>
+              </div>
+            } @else {
+              @if (msg.status === 'error') {
+                <div
+                  class="ecom-error-alert d-flex flex-wrap justify-content-between align-items-center gap-3"
+                  role="alert"
+                >
+                  <div class="d-flex align-items-start gap-2">
+                    <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i>
+                    <div>
+                      <h2 class="h6 fw-bold mb-1">Couldn't get a reply</h2>
+                      <p class="small mb-0">{{ msg.content }}</p>
+                    </div>
+                  </div>
+                  @if (msg.prompt) {
+                    <button
+                      type="button"
+                      class="btn btn-ecom-ghost btn-sm"
+                      (click)="retryMessage(msg)"
+                      [disabled]="isStreaming()"
+                    >
+                      <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Retry
+                    </button>
+                  }
+                </div>
+              } @else if (msg.status === 'empty') {
+                <div class="response-surface d-flex flex-wrap justify-content-between align-items-center gap-3">
+                  <span class="small text-muted">The assistant returned an empty response.</span>
+                  @if (msg.prompt) {
+                    <button
+                      type="button"
+                      class="btn btn-ecom-ghost btn-sm"
+                      (click)="retryMessage(msg)"
+                      [disabled]="isStreaming()"
+                    >
+                      <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Retry
+                    </button>
+                  }
+                </div>
+              } @else {
+                <div class="response-surface">
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                      <i class="bi bi-robot ecom-accent-icon" aria-hidden="true"></i>
+                      <span class="small fw-bold text-uppercase text-muted">Store Assistant</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                      @if (msg.status === 'streaming') {
+                        <span class="small text-muted d-inline-flex align-items-center gap-1">
+                          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                          <span>Writing…</span>
+                        </span>
+                      } @else if (msg.status === 'stopped') {
+                        <span class="small text-muted">Stopped</span>
+                        @if (msg.prompt) {
+                          <button
+                            type="button"
+                            class="btn btn-ecom-ghost btn-sm py-1 px-2"
+                            (click)="retryMessage(msg)"
+                            [disabled]="isStreaming()"
+                          >
+                            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Retry
+                          </button>
+                        }
+                      } @else if (msg.status === 'done' && msg.content) {
+                        <button
+                          type="button"
+                          class="btn btn-ecom-ghost btn-sm py-1 px-2"
+                          (click)="copyResponse(msg)"
+                        >
+                          <i
+                            class="bi me-1"
+                            [class.bi-check2]="copiedMessageId() === msg.id"
+                            [class.bi-clipboard]="copiedMessageId() !== msg.id"
+                            aria-hidden="true"
+                          ></i>
+                          <span>{{ copiedMessageId() === msg.id ? 'Copied' : 'Copy' }}</span>
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  @if (msg.content) {
+                    <div class="ecom-markdown table-responsive">
+                      <markdown [data]="msg.content" />
+                    </div>
+                  } @else if (msg.status === 'streaming') {
+                    <div class="small text-muted">Checking store data…</div>
+                  } @else if (msg.status === 'stopped') {
+                    <div class="small text-muted">Response stopped before any text was received.</div>
+                  }
+                </div>
+              }
+            }
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Bottom Prompt Composer -->
+    <div class="bot-input-section px-3 px-sm-4 py-3">
+      @if (pendingWritePrompt(); as pending) {
+        <div class="ecom-warning-alert mb-3" role="alert">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-start gap-2 min-w-0">
+              <i class="bi bi-shield-exclamation mt-1" aria-hidden="true"></i>
+              <div class="small">
+                <strong>Confirm store update:</strong> This prompt may create or modify live store records:
+                <div class="fw-semibold text-dark mt-1 text-break">“{{ pending }}”</div>
+              </div>
+            </div>
+            <div class="d-flex gap-2">
+              <button
+                type="button"
+                class="btn btn-ecom-ghost btn-sm"
+                (click)="cancelPendingWrite()"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="btn btn-ecom-primary btn-sm"
+                (click)="confirmPendingWrite()"
+              >
+                Confirm &amp; Send
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
       <form
-        class="prompt-bar d-flex align-items-center gap-2"
+        class="prompt-bar d-flex align-items-end gap-2"
         (submit)="$event.preventDefault(); askAgentStream()"
       >
-        <i class="bi bi-chat-dots text-muted ms-2" aria-hidden="true"></i>
-        <input
-          type="text"
+        <i class="bi bi-chat-dots text-muted ms-2 mb-2" aria-hidden="true"></i>
+        <textarea
+          #promptInput
+          rows="1"
           class="form-control prompt-input shadow-none border-0"
-          placeholder="Ask EcomHub AI anything about your catalog, clients, or bills…"
-          aria-label="Ask EcomHub AI Assistant"
+          placeholder="Ask about your store…"
+          aria-label="Ask Store Assistant"
           [value]="query()"
           (input)="onQueryInput($event)"
-        />
-        <button
-          type="submit"
-          class="btn btn-ecom-primary d-inline-flex align-items-center gap-2 px-3"
-          [disabled]="!query().trim() || loadService.isLoading()"
-        >
-          <i class="bi bi-send-fill" aria-hidden="true"></i>
-          <span class="d-none d-sm-inline">Ask</span>
-        </button>
-      </form>
-
-      <!-- Quick Suggestions -->
-      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-        <span class="small text-muted fw-semibold me-1">Try:</span>
-        @for (item of suggestions; track item) {
+          (keydown)="onComposerKeydown($event)"
+        ></textarea>
+        @if (isStreaming()) {
           <button
             type="button"
-            class="suggestion-chip"
-            (click)="useSuggestion(item)"
-            [disabled]="loadService.isLoading()"
+            class="btn btn-ecom-danger d-inline-flex align-items-center gap-2 px-3 flex-shrink-0"
+            aria-label="Stop response"
+            (click)="stopStreaming()"
           >
-            {{ item }}
+            <i class="bi bi-stop-fill" aria-hidden="true"></i>
+            <span class="d-none d-sm-inline">Stop</span>
+          </button>
+        } @else {
+          <button
+            type="submit"
+            class="btn btn-ecom-primary d-inline-flex align-items-center gap-2 px-3 flex-shrink-0"
+            aria-label="Send message"
+            [disabled]="!query().trim()"
+          >
+            <i class="bi bi-send-fill" aria-hidden="true"></i>
+            <span class="d-none d-sm-inline">Ask</span>
           </button>
         }
-      </div>
-    </div>
+      </form>
 
-    <!-- Response Area -->
-    <div class="bot-response-section px-4 py-4">
-      @if (lastPrompt()) {
-        <div class="user-prompt-banner d-flex align-items-center gap-2 mb-3">
-          <span class="prompt-tag">You</span>
-          <span class="fw-medium text-dark">{{ lastPrompt() }}</span>
-        </div>
-      }
-
-      @if (loadService.isLoading()) {
-        <div class="thinking-pill d-inline-flex align-items-center gap-2 mb-3" role="status" aria-live="polite">
-          <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
-          <span>Consulting microservices via MCP &amp; generating response…</span>
-        </div>
-      }
-
-      @if (response$ | async; as resp) {
-        @if (resp.type === 'Response' && resp.content) {
-          <div class="response-surface">
-            <div class="d-flex align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
-              <div class="d-flex align-items-center gap-2">
-                <i class="bi bi-robot text-primary" aria-hidden="true"></i>
-                <span class="small fw-bold text-uppercase text-muted">Assistant Response</span>
-              </div>
-              <span class="small text-muted">Session: <code>{{ sessionId() }}</code></span>
-            </div>
-            <div class="ecom-markdown table-responsive">
-              <markdown [data]="resp.content" />
-            </div>
-          </div>
-        } @else if (resp.type === 'Error') {
-          <div class="ecom-error-alert d-flex align-items-start gap-3" role="alert">
-            <i class="bi bi-exclamation-triangle-fill fs-5" aria-hidden="true"></i>
-            <div>
-              <h2 class="h6 fw-bold mb-1">Assistant Request Failed</h2>
-              <p class="small mb-0">{{ resp.content }}</p>
-            </div>
-          </div>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+        <span class="bot-safety-note">
+          <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+          Prompts that create or modify store records require confirmation.
+        </span>
+        @if (composerHint()) {
+          <span class="small fw-semibold text-danger" role="status">{{ composerHint() }}</span>
         }
-      } @else if (!loadService.isLoading()) {
-        <div class="empty-state text-center py-4">
-          <i class="bi bi-bag-check empty-icon d-block mb-2" aria-hidden="true"></i>
-          <p class="mb-1 fw-semibold text-dark">Ready to assist with your e-commerce microservices</p>
-          <p class="mb-0 text-muted small">
-            Pick a suggested question above or type your own prompt to query or create records via MCP.
-          </p>
-        </div>
-      }
+      </div>
     </div>
   </div>
 </section>
